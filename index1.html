@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RUDRA — 3D Woman Mannequin Garment & Fabric Studio</title>
+  <title>3D Custom Photo Mug Studio — Live Wrap Preview</title>
   <style>
     :root {
       --bg: #0b0b0e;
       --panel: rgba(255, 255, 255, 0.04);
       --border: rgba(212, 175, 55, 0.28);
       --gold: #d4af37;
-      --gold-bright: #f0cf65;
+      --gold-bright: #f2d26b;
       --gold-soft: rgba(212, 175, 55, 0.14);
       --text: #f5f5f7;
       --muted: #9ca3af;
@@ -20,14 +20,14 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #1a1724 0%, var(--bg) 65%);
+      background: radial-gradient(circle at top, #1b1826 0%, var(--bg) 65%);
       color: var(--text);
       min-height: 100vh;
       padding: 18px;
     }
 
     .app {
-      max-width: 1180px;
+      max-width: 1160px;
       margin: 0 auto;
       display: grid;
       grid-template-columns: 1.25fr 1fr;
@@ -54,7 +54,6 @@
       padding: 14px 18px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       font-size: 13px;
-      color: var(--muted);
     }
 
     .brand-tag {
@@ -77,40 +76,43 @@
     #canvasWrap {
       position: relative;
       width: 100%;
-      height: 520px;
-      background: radial-gradient(circle at 50% 35%, #231f30 0%, #0d0d12 80%);
+      height: 510px;
+      background: radial-gradient(circle at 50% 42%, #262234 0%, #0d0d12 82%);
       cursor: grab;
       user-select: none;
     }
 
     #canvasWrap:active { cursor: grabbing; }
 
-    .stage-overlay-btn {
+    .stage-controls {
       position: absolute;
       bottom: 14px;
       right: 14px;
-      background: rgba(11, 11, 14, 0.78);
+      display: flex;
+      gap: 8px;
+    }
+
+    .stage-btn {
+      background: rgba(11, 11, 14, 0.8);
       color: var(--gold-bright);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 8px 14px;
+      padding: 8px 13px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .stage-overlay-btn:hover {
-      background: var(--gold-soft);
-    }
+    .stage-btn:hover { background: var(--gold-soft); }
 
     .stage-bottom {
       padding: 12px 18px;
       border-top: 1px solid rgba(255, 255, 255, 0.07);
       display: flex;
       justify-content: space-between;
-      gap: 12px;
       font-size: 12px;
       color: var(--muted);
+      gap: 10px;
       flex-wrap: wrap;
     }
 
@@ -121,10 +123,7 @@
       gap: 18px;
     }
 
-    h1 {
-      font-size: 21px;
-      margin-top: 8px;
-    }
+    h1 { font-size: 21px; margin-top: 8px; }
 
     .desc {
       font-size: 13px;
@@ -133,15 +132,15 @@
       margin-top: 4px;
     }
 
-    .price-line {
-      margin-top: 10px;
+    .price-row {
       display: flex;
       align-items: baseline;
       gap: 10px;
+      margin-top: 8px;
     }
 
     .price {
-      font-size: 23px;
+      font-size: 24px;
       font-weight: 700;
       color: var(--gold);
     }
@@ -155,41 +154,36 @@
       margin-bottom: 8px;
     }
 
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 9px;
-    }
-
-    .swatch {
+    .upload-box {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 10px;
-      padding: 9px 11px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(255, 255, 255, 0.03);
-      color: var(--text);
+      gap: 6px;
+      border: 1.5px dashed var(--gold);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
       cursor: pointer;
-      text-align: left;
-      transition: 0.18s ease;
+      background: rgba(212, 175, 55, 0.06);
+      transition: 0.2s ease;
     }
 
-    .swatch:hover, .swatch.active {
-      border-color: var(--gold);
-      background: var(--gold-soft);
+    .upload-box:hover { background: rgba(212, 175, 55, 0.13); }
+    .upload-box strong { color: var(--gold-bright); font-size: 14px; }
+    .upload-box span { color: var(--muted); font-size: 12px; }
+
+    .text-input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
     }
 
-    .dot {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      flex-shrink: 0;
-    }
-
-    .swatch strong { display: block; font-size: 12.5px; }
-    .swatch span { font-size: 11px; color: var(--muted); }
+    .text-input:focus { border-color: var(--gold); }
 
     .row-pills {
       display: flex;
@@ -198,13 +192,16 @@
     }
 
     .pill {
-      padding: 7px 12px;
+      padding: 8px 12px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: transparent;
       color: var(--text);
       font-size: 12px;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
     }
 
     .pill.active {
@@ -214,21 +211,12 @@
       font-weight: 700;
     }
 
-    .upload-label {
-      display: block;
-      border: 1px dashed var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      text-align: center;
-      font-size: 12.5px;
-      color: var(--muted);
-      cursor: pointer;
-      background: rgba(212, 175, 55, 0.03);
-    }
-
-    .upload-label:hover {
-      border-color: var(--gold);
-      color: var(--text);
+    .color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.35);
+      display: inline-block;
     }
 
     .cta {
@@ -252,74 +240,90 @@
 </head>
 <body>
   <div class="app">
-    <!-- 3D Woman Mannequin Viewport -->
+    <!-- Left: Interactive 3D Ceramic Mug Viewport -->
     <div class="card">
       <div class="stage-top">
-        <span class="brand-tag">RUDRA • 3D WOMAN MANNEQUIN</span>
-        <span class="pill-badge">SEPARATE SKIN &amp; FABRIC SLOTS</span>
+        <span class="brand-tag">CUSTOM GIFT STUDIO • 3D MUG</span>
+        <span class="pill-badge">360° LIVE WRAP PREVIEW</span>
       </div>
 
       <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
-        <button class="stage-overlay-btn" id="toggleSpinBtn">Auto-Rotate: ON</button>
+        <div class="stage-controls">
+          <button class="stage-btn" id="frontViewBtn">Front Print View</button>
+          <button class="stage-btn" id="spinToggleBtn">Auto-Rotate: ON</button>
+        </div>
       </div>
 
       <div class="stage-bottom">
-        <span>Drag to orbit • Scroll to zoom</span>
-        <span id="targetSlotText">Applying fabric to: Outfit Body</span>
+        <span>Drag to inspect handle &amp; wrap • Scroll to zoom</span>
+        <span id="specLabel">325 ml Gloss Ceramic • Sublimation Print</span>
       </div>
     </div>
 
-    <!-- Fabric & Silhouette Controls -->
+    <!-- Right: Photo Upload & Customization Controls -->
     <div class="card controls">
       <div>
-        <span class="pill-badge">WOMEN'S ETHNIC SHOWCASE</span>
-        <h1 id="lookTitle">Banarasi Crimson Silk Drape</h1>
+        <span class="pill-badge">PERSONALIZED KEEPSAKE</span>
+        <h1>Custom Photo &amp; Message Mug</h1>
         <p class="desc">
-          Mannequin skin/head stays locked while flat fabric patterns map onto the garment and border/dupatta independently.
+          Upload a favorite photo and optional dedication to preview how your print wraps around the mug in real time.
         </p>
-        <div class="price-line">
-          <span class="price" id="lookPrice">₹2,699</span>
-          <span class="desc" style="margin:0;">Ready to Dispatch</span>
+        <div class="price-row">
+          <span class="price">₹349</span>
+          <span class="desc" style="margin:0;">Includes Gift Box • Same-Day Dispatch</span>
         </div>
       </div>
 
       <div>
-        <span class="label">1. Target Garment Layer</span>
-        <div class="row-pills" id="layerPills">
-          <button class="pill active" data-layer="outfit">Outfit Body</button>
-          <button class="pill" data-layer="accent">Zari Border / Dupatta</button>
-        </div>
-      </div>
-
-      <div>
-        <span class="label">2. Select Fabric Swatch</span>
-        <div class="grid-2" id="swatchList"></div>
-      </div>
-
-      <div>
-        <span class="label">3. Upload Custom Fabric Image (JPG / PNG)</span>
-        <label class="upload-label" for="customFabricInput">
-          Click to apply any saree, kurta, or brocade fabric image
-          <input type="file" id="customFabricInput" accept="image/*" style="display:none;" />
+        <span class="label">1. Upload Your Photo</span>
+        <label class="upload-box" for="photoInput">
+          <strong>+ Choose Photo (JPG / PNG / WebP)</strong>
+          <span>Preview updates immediately on the 3D mug</span>
+          <input type="file" id="photoInput" accept="image/*" style="display:none;" />
         </label>
       </div>
 
       <div>
-        <span class="label">4. Mannequin Silhouette &amp; Fabric Sheen</span>
-        <div class="row-pills" id="cutPills" style="margin-bottom:8px;">
-          <button class="pill active" data-cut="kurta">Straight Kurta + Dupatta</button>
-          <button class="pill" data-cut="flare">Flared Anarkali / Lehenga</button>
-        </div>
-        <div class="row-pills" id="sheenPills">
-          <button class="pill active" data-rough="0.32" data-metal="0.15">Silk Sheen</button>
-          <button class="pill" data-rough="0.85" data-metal="0.0">Cotton Matte</button>
-          <button class="pill" data-rough="0.2" data-metal="0.45">Zari Brocade</button>
+        <span class="label">2. Add Custom Name or Caption (Optional)</span>
+        <input
+          type="text"
+          id="captionInput"
+          class="text-input"
+          maxlength="34"
+          placeholder="e.g. Happy Birthday Ananya! ✨"
+        />
+      </div>
+
+      <div>
+        <span class="label">3. Photo Wrap Layout</span>
+        <div class="row-pills" id="layoutPills">
+          <button class="pill active" data-layout="dual">Front &amp; Back Photo</button>
+          <button class="pill" data-layout="full">Full 360° Wrap</button>
+          <button class="pill" data-layout="front">Front + Quote Back</button>
         </div>
       </div>
 
-      <div class="status" id="statusBar">Ready — drag mannequin to inspect from all angles.</div>
+      <div>
+        <span class="label">4. Ceramic Base &amp; Handle Color</span>
+        <div class="row-pills" id="mugColorPills">
+          <button class="pill active" data-bg="#f8f8f6" data-text="#1c1917" data-name="Classic White">
+            <span class="color-dot" style="background:#f8f8f6;"></span>Classic White
+          </button>
+          <button class="pill" data-bg="#18181b" data-text="#f4d06f" data-name="Midnight Black">
+            <span class="color-dot" style="background:#18181b;"></span>Midnight Black
+          </button>
+          <button class="pill" data-bg="#f3d5d8" data-text="#4a1d24" data-name="Blush Rose">
+            <span class="color-dot" style="background:#f3d5d8;"></span>Blush Rose
+          </button>
+          <button class="pill" data-bg="#d4af37" data-text="#111111" data-name="Royal Gold">
+            <span class="color-dot" style="background:#d4af37;"></span>Royal Gold
+          </button>
+        </div>
+      </div>
 
-      <button class="cta" id="waOrderBtn">Enquire / Order on WhatsApp</button>
+      <div class="status" id="statusBar">Showing sample design — upload your photo above to preview.</div>
+
+      <button class="cta" id="orderBtn">Order Custom Mug on WhatsApp</button>
     </div>
   </div>
 
@@ -336,318 +340,343 @@
 
     const container = document.getElementById("canvasWrap");
     const statusBar = document.getElementById("statusBar");
-    const targetSlotText = document.getElementById("targetSlotText");
-    const lookTitle = document.getElementById("lookTitle");
-    const lookPrice = document.getElementById("lookPrice");
 
-    // Scene, Camera, Renderer
+    // Scene, Camera & Renderer
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
-      38,
+      36,
       container.clientWidth / container.clientHeight,
       0.1,
       100
     );
-    camera.position.set(0, 1.15, 3.3);
+    camera.position.set(0, 0.95, 3.35);
+    camera.lookAt(0, 0.58, 0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.1;
     container.appendChild(renderer.domElement);
 
     // Studio Lighting
-    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-    const keyLight = new THREE.DirectionalLight(0xfff4dc, 1.8);
-    keyLight.position.set(2.5, 4, 3);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+
+    const keyLight = new THREE.DirectionalLight(0xfff8eb, 1.85);
+    keyLight.position.set(2.8, 4.2, 3.2);
     keyLight.castShadow = true;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xd4af37, 0.9);
-    rimLight.position.set(-2.5, 2.2, -2);
-    scene.add(rimLight);
+    const fillLight = new THREE.DirectionalLight(0xd4af37, 0.7);
+    fillLight.position.set(-3, 2, -2.5);
+    scene.add(fillLight);
 
-    // Pedestal Base
-    const baseStand = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.55, 0.62, 0.08, 48),
-      new THREE.MeshStandardMaterial({ color: 0x1c1924, roughness: 0.4, metalness: 0.6 })
+    // Subtle Studio Coaster / Pedestal
+    const coaster = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.75, 0.82, 0.05, 64),
+      new THREE.MeshStandardMaterial({ color: 0x1a1724, roughness: 0.45, metalness: 0.5 })
     );
-    baseStand.position.y = 0.04;
-    baseStand.receiveShadow = true;
-    scene.add(baseStand);
+    coaster.position.y = 0.025;
+    coaster.receiveShadow = true;
+    scene.add(coaster);
 
-    // Dedicated Materials (Skin locked; Outfit & Border/Dupatta receive fabric textures)
-    const skinMat = new THREE.MeshStandardMaterial({
-      color: 0xd99b72,
-      roughness: 0.55,
-      metalness: 0.02
+    // Mug State
+    const state = {
+      uploadedImg: null,
+      fileName: "Sample Photo",
+      caption: "",
+      layout: "dual", // 'dual' | 'full' | 'front'
+      mugColorHex: "#f8f8f6",
+      textColorHex: "#1c1917",
+      mugColorName: "Classic White"
+    };
+
+    // High-Res Print Canvas (2048 x 860 wraps cleanly around the cylindrical wall)
+    const printCanvas = document.createElement("canvas");
+    printCanvas.width = 2048;
+    printCanvas.height = 860;
+    const pCtx = printCanvas.getContext("2d");
+
+    const wrapTexture = new THREE.CanvasTexture(printCanvas);
+    wrapTexture.colorSpace = THREE.SRGBColorSpace;
+    wrapTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    // Ceramic Materials
+    const outerPrintMat = new THREE.MeshStandardMaterial({
+      map: wrapTexture,
+      roughness: 0.18,
+      metalness: 0.04
     });
 
-    const outfitMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.32,
-      metalness: 0.15
+    const ceramicBodyMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(state.mugColorHex),
+      roughness: 0.18,
+      metalness: 0.04
     });
 
-    const accentMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.25,
-      metalness: 0.35
-    });
+    // Build Realistic 3D Mug Group
+    const mugGroup = new THREE.Group();
+    mugGroup.position.y = 0.05;
+    scene.add(mugGroup);
 
-    // Build Stylized Female Mannequin + Garment Group
-    const mannequinGroup = new THREE.Group();
-    mannequinGroup.position.y = 0.08;
-    scene.add(mannequinGroup);
+    const mugRadius = 0.44;
+    const mugHeight = 1.04;
+    const wallThickness = 0.036;
 
-    // Legs / Lower Silhouette (swaps between straight kurta and flared anarkali/lehenga)
-    const lowerMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.22, 0.85, 36, 1, false),
-      outfitMat
+    // 1. Outer Cylindrical Print Wall (open-ended so texture maps cleanly 360°)
+    const outerWallGeo = new THREE.CylinderGeometry(mugRadius, mugRadius, mugHeight, 72, 1, true);
+    // Rotate UVs slightly so front center faces camera when handle is on the right
+    outerWallGeo.rotateY(-Math.PI / 2);
+    const outerWall = new THREE.Mesh(outerWallGeo, outerPrintMat);
+    outerWall.position.y = mugHeight / 2;
+    outerWall.castShadow = true;
+    mugGroup.add(outerWall);
+
+    // 2. Inner Ceramic Wall
+    const innerRadius = mugRadius - wallThickness;
+    const innerWallGeo = new THREE.CylinderGeometry(
+      innerRadius,
+      innerRadius,
+      mugHeight - 0.06,
+      72,
+      1,
+      true
     );
-    lowerMesh.position.y = 0.425;
-    lowerMesh.castShadow = true;
-    mannequinGroup.add(lowerMesh);
+    innerWallGeo.scale(-1, 1, 1); // flip normals inward
+    const innerWall = new THREE.Mesh(innerWallGeo, ceramicBodyMat);
+    innerWall.position.y = mugHeight / 2 + 0.03;
+    mugGroup.add(innerWall);
 
-    // Hem Border Ring
-    const hemBorderMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.215, 0.224, 0.06, 36, 1, true),
-      accentMat
+    // 3. Smooth Rounded Top Lip Rim
+    const lipGeo = new THREE.TorusGeometry(
+      mugRadius - wallThickness / 2,
+      wallThickness / 2,
+      20,
+      72
     );
-    hemBorderMesh.position.y = 0.04;
-    mannequinGroup.add(hemBorderMesh);
+    lipGeo.rotateX(Math.PI / 2);
+    const lipMesh = new THREE.Mesh(lipGeo, ceramicBodyMat);
+    lipMesh.position.y = mugHeight;
+    mugGroup.add(lipMesh);
 
-    // Torso (curated feminine waist/bust profile via LatheGeometry)
-    const torsoPoints = [
-      new THREE.Vector2(0.175, 0.84),
-      new THREE.Vector2(0.145, 0.98), // waist
-      new THREE.Vector2(0.195, 1.16), // bust
-      new THREE.Vector2(0.155, 1.30), // shoulders
-      new THREE.Vector2(0.065, 1.35)  // neck collar
-    ];
-    const torsoGeo = new THREE.LatheGeometry(torsoPoints, 40);
-    const torsoMesh = new THREE.Mesh(torsoGeo, outfitMat);
-    torsoMesh.castShadow = true;
-    mannequinGroup.add(torsoMesh);
+    // 4. Inner Floor & Outer Bottom Base
+    const innerFloor = new THREE.Mesh(
+      new THREE.CircleGeometry(innerRadius, 64),
+      ceramicBodyMat
+    );
+    innerFloor.rotation.x = -Math.PI / 2;
+    innerFloor.position.y = 0.06;
+    mugGroup.add(innerFloor);
 
-    // Draped Dupatta / Pallu Sash across Torso
-    const dupattaGeo = new THREE.TorusGeometry(0.21, 0.032, 16, 48);
-    const dupattaMesh = new THREE.Mesh(dupattaGeo, accentMat);
-    dupattaMesh.position.set(0, 1.08, 0);
-    dupattaMesh.rotation.set(Math.PI / 2.4, 0.25, -0.35);
-    dupattaMesh.scale.set(1.05, 0.85, 2.2);
-    mannequinGroup.add(dupattaMesh);
+    const outerBottom = new THREE.Mesh(
+      new THREE.CylinderGeometry(mugRadius, mugRadius * 0.96, 0.06, 64),
+      ceramicBodyMat
+    );
+    outerBottom.position.y = 0.03;
+    mugGroup.add(outerBottom);
 
-    // Arms (Skin material)
-    [-1, 1].forEach((side) => {
-      const arm = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.045, 0.44, 12, 20),
-        skinMat
-      );
-      arm.position.set(side * 0.22, 1.06, 0);
-      arm.rotation.z = side * 0.14;
-      arm.castShadow = true;
-      mannequinGroup.add(arm);
-    });
+    // 5. Sculpted C-Shaped Mug Handle on the Right Side (+X)
+    const handleCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(mugRadius - 0.02, 0.84, 0),
+      new THREE.Vector3(mugRadius + 0.24, 0.86, 0),
+      new THREE.Vector3(mugRadius + 0.31, 0.52, 0),
+      new THREE.Vector3(mugRadius + 0.24, 0.18, 0),
+      new THREE.Vector3(mugRadius - 0.02, 0.20, 0)
+    ]);
+    const handleGeo = new THREE.TubeGeometry(handleCurve, 44, 0.048, 20, false);
+    const handleMesh = new THREE.Mesh(handleGeo, ceramicBodyMat);
+    handleMesh.castShadow = true;
+    mugGroup.add(handleMesh);
 
-    // Neck & Head (Skin material — never overwritten by fabric swatches)
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.12, 24), skinMat);
-    neck.position.y = 1.40;
-    mannequinGroup.add(neck);
+    // Helper: Draw cover-fitted image inside a rectangle with rounded corners
+    function drawPhotoSlot(ctx, img, x, y, w, h, radius = 28) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, radius);
+      ctx.clip();
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 32, 32), skinMat);
-    head.scale.set(0.9, 1.12, 0.96);
-    head.position.y = 1.56;
-    head.castShadow = true;
-    mannequinGroup.add(head);
-
-    // Fabric Swatches Catalog
-    const SWATCHES = [
-      { name: "Banarasi Crimson Silk", price: "₹2,699", bg: "#7f1431", motif: "#f0cf65", type: "butta" },
-      { name: "Emerald Zari Brocade", price: "₹2,999", bg: "#0d5c4a", motif: "#f6d87e", type: "weave" },
-      { name: "Indigo Block Print", price: "₹1,599", bg: "#1b2b59", motif: "#e2e8f0", type: "floral" },
-      { name: "Mustard Festive Silk", price: "₹2,199", bg: "#c97a0b", motif: "#5c1d0c", type: "checks" }
-    ];
-
-    let activeLayer = "outfit";
-    let currentLookName = SWATCHES[0].name;
-    let currentLookPrice = SWATCHES[0].price;
-
-    function makeFabricTexture(swatch) {
-      const canvas = document.createElement("canvas");
-      canvas.width = 512;
-      canvas.height = 512;
-      const ctx = canvas.getContext("2d");
-
-      ctx.fillStyle = swatch.bg;
-      ctx.fillRect(0, 0, 512, 512);
-
-      ctx.fillStyle = swatch.motif;
-      ctx.strokeStyle = swatch.motif;
-      ctx.lineWidth = 2.5;
-
-      if (swatch.type === "butta") {
-        for (let y = 32; y < 512; y += 64) {
-          for (let x = 32; x < 512; x += 64) {
-            ctx.beginPath();
-            ctx.arc(x, y, 6, 0, Math.PI * 2);
-            ctx.fill();
-          }
+      if (img) {
+        const imgRatio = img.width / img.height;
+        const boxRatio = w / h;
+        let drawW, drawH, offsetX, offsetY;
+        if (imgRatio > boxRatio) {
+          drawH = h;
+          drawW = h * imgRatio;
+          offsetX = x - (drawW - w) / 2;
+          offsetY = y;
+        } else {
+          drawW = w;
+          drawH = w / imgRatio;
+          offsetX = x;
+          offsetY = y - (drawH - h) / 2;
         }
-      } else if (swatch.type === "weave") {
-        for (let y = 0; y < 512; y += 32) {
-          ctx.fillRect(0, y, 512, 4);
-        }
-      } else if (swatch.type === "floral") {
-        for (let y = 40; y < 512; y += 80) {
-          for (let x = 40; x < 512; x += 80) {
-            ctx.beginPath();
-            ctx.moveTo(x, y - 10);
-            ctx.lineTo(x + 10, y);
-            ctx.lineTo(x, y + 10);
-            ctx.lineTo(x - 10, y);
-            ctx.closePath();
-            ctx.stroke();
-          }
-        }
+        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
       } else {
-        for (let i = 0; i < 512; i += 64) {
-          ctx.fillRect(i, 0, 2, 512);
-          ctx.fillRect(0, i, 512, 2);
-        }
+        // Sample decorative placeholder artwork before user uploads their photo
+        const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+        grad.addColorStop(0, "#d4af37");
+        grad.addColorStop(0.5, "#f3dc8b");
+        grad.addColorStop(1, "#b5851b");
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, w, h);
+
+        ctx.fillStyle = "#18151c";
+        ctx.font = "bold 44px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("YOUR PHOTO HERE", x + w / 2, y + h / 2 - 12);
+        ctx.font = "28px sans-serif";
+        ctx.fillText("Upload any photo to preview", x + w / 2, y + h / 2 + 36);
       }
 
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(3, 3);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
+      ctx.restore();
     }
 
-    function applyTextureToActiveLayer(texture, label) {
-      const targetMat = activeLayer === "outfit" ? outfitMat : accentMat;
-      targetMat.map = texture;
-      targetMat.needsUpdate = true;
-      statusBar.textContent = `Applied "${label}" to ${activeLayer === "outfit" ? "Outfit Body" : "Zari Border / Dupatta"}.`;
-    }
+    // Re-render the 2048x860 Mug Wrap Texture
+    function renderMugTexture() {
+      const W = printCanvas.width;
+      const H = printCanvas.height;
 
-    // Render Swatches
-    const swatchList = document.getElementById("swatchList");
-    SWATCHES.forEach((item, idx) => {
-      const btn = document.createElement("button");
-      btn.className = "swatch" + (idx === 0 ? " active" : "");
-      btn.innerHTML = `
-        <span class="dot" style="background:${item.bg};"></span>
-        <span><strong>${item.name}</strong><br><span>${item.price}</span></span>
-      `;
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".swatch").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentLookName = item.name;
-        currentLookPrice = item.price;
-        lookTitle.textContent = item.name;
-        lookPrice.textContent = item.price;
-        applyTextureToActiveLayer(makeFabricTexture(item), item.name);
-      });
-      swatchList.appendChild(btn);
-    });
+      // Base background color
+      pCtx.fillStyle = state.mugColorHex;
+      pCtx.fillRect(0, 0, W, H);
 
-    // Apply initial swatch
-    applyTextureToActiveLayer(makeFabricTexture(SWATCHES[0]), SWATCHES[0].name);
+      // Subtle top & bottom margin guides
+      const hasCaption = state.caption.trim().length > 0;
+      const photoTop = 75;
+      const photoHeight = hasCaption ? H - 230 : H - 150;
 
-    // Layer Selector
-    document.querySelectorAll("#layerPills .pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#layerPills .pill").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeLayer = btn.dataset.layer;
-        targetSlotText.textContent =
-          "Applying fabric to: " + (activeLayer === "outfit" ? "Outfit Body" : "Zari Border / Dupatta");
-      });
-    });
-
-    // Silhouette Switcher (Straight Kurta vs. Flared Lehenga/Anarkali)
-    document.querySelectorAll("#cutPills .pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#cutPills .pill").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        const isFlare = btn.dataset.cut === "flare";
-        lowerMesh.geometry.dispose();
-        lowerMesh.geometry = new THREE.CylinderGeometry(
-          0.18,
-          isFlare ? 0.44 : 0.22,
-          0.85,
-          36,
-          1,
-          false
+      // UV X-mapping:
+      // Center X = W * 0.25 is Front face (when handle is on the right)
+      // Center X = W * 0.75 is Back face
+      // X = 0 / W is right under the handle
+      if (state.layout === "full") {
+        drawPhotoSlot(pCtx, state.uploadedImg, 40, photoTop, W - 80, photoHeight, 24);
+        if (hasCaption) {
+          drawCaptionBanner(W * 0.25, H - 82);
+          drawCaptionBanner(W * 0.75, H - 82);
+        }
+      } else if (state.layout === "dual") {
+        const slotW = 680;
+        drawPhotoSlot(pCtx, state.uploadedImg, W * 0.25 - slotW / 2, photoTop, slotW, photoHeight);
+        drawPhotoSlot(pCtx, state.uploadedImg, W * 0.75 - slotW / 2, photoTop, slotW, photoHeight);
+        if (hasCaption) {
+          drawCaptionBanner(W * 0.25, H - 82);
+          drawCaptionBanner(W * 0.75, H - 82);
+        }
+      } else {
+        // Front photo + Back dedication text
+        const slotW = 700;
+        drawPhotoSlot(pCtx, state.uploadedImg, W * 0.25 - slotW / 2, photoTop, slotW, photoHeight);
+        if (hasCaption) {
+          drawCaptionBanner(W * 0.25, H - 82);
+        }
+        pCtx.fillStyle = state.textColorHex;
+        pCtx.font = "bold 54px Georgia, serif";
+        pCtx.textAlign = "center";
+        pCtx.fillText(
+          hasCaption ? state.caption.trim() : "Crafted With Love ✨",
+          W * 0.75,
+          H / 2 + 16
         );
-        const radius = isFlare ? 0.44 : 0.22;
-        hemBorderMesh.geometry.dispose();
-        hemBorderMesh.geometry = new THREE.CylinderGeometry(radius * 0.98, radius * 1.02, 0.06, 36, 1, true);
-      });
-    });
+      }
 
-    // Fabric Sheen Controls
-    document.querySelectorAll("#sheenPills .pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#sheenPills .pill").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        const mat = activeLayer === "outfit" ? outfitMat : accentMat;
-        mat.roughness = parseFloat(btn.dataset.rough);
-        mat.metalness = parseFloat(btn.dataset.metal);
-      });
-    });
+      wrapTexture.needsUpdate = true;
+    }
 
-    // Custom Flat Fabric Upload
-    document.getElementById("customFabricInput").addEventListener("change", (e) => {
+    function drawCaptionBanner(centerX, yPos) {
+      pCtx.fillStyle = state.textColorHex;
+      pCtx.font = "bold 46px Georgia, serif";
+      pCtx.textAlign = "center";
+      pCtx.fillText(state.caption.trim(), centerX, yPos);
+    }
+
+    // Initial render
+    renderMugTexture();
+
+    // 1. Photo Upload Handler
+    document.getElementById("photoInput").addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
-          const tex = new THREE.Texture(img);
-          tex.wrapS = THREE.RepeatWrapping;
-          tex.wrapT = THREE.RepeatWrapping;
-          tex.repeat.set(2, 2);
-          tex.colorSpace = THREE.SRGBColorSpace;
-          tex.needsUpdate = true;
-          const cleanName = file.name.replace(/\.[^/.]+$/, "");
-          currentLookName = cleanName;
-          lookTitle.textContent = cleanName;
-          applyTextureToActiveLayer(tex, cleanName);
+          state.uploadedImg = img;
+          state.fileName = file.name;
+          renderMugTexture();
+          // Rotate smoothly to show the front print clearly
+          mugGroup.rotation.y = 0;
+          statusBar.textContent = `Loaded "${file.name}" — drag mug to check front, back & handle.`;
         };
         img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
     });
 
-    // WhatsApp Order CTA
-    document.getElementById("waOrderBtn").addEventListener("click", () => {
-      const phone = "919999999999";
-      const text = encodeURIComponent(
-        `Hi RUDRA! I previewed "${currentLookName}" (${currentLookPrice}) on the 3D woman mannequin and want to order.`
-      );
-      window.open(`https://wa.me/${phone}?text=${text}`, "_blank");
+    // 2. Live Caption Input
+    document.getElementById("captionInput").addEventListener("input", (e) => {
+      state.caption = e.target.value;
+      renderMugTexture();
     });
 
-    // Orbit Drag & Zoom + Auto-Rotate
+    // 3. Wrap Layout Switcher
+    document.querySelectorAll("#layoutPills .pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#layoutPills .pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.layout = btn.dataset.layout;
+        renderMugTexture();
+      });
+    });
+
+    // 4. Mug Base Color Switcher
+    document.querySelectorAll("#mugColorPills .pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#mugColorPills .pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.mugColorHex = btn.dataset.bg;
+        state.textColorHex = btn.dataset.text;
+        state.mugColorName = btn.dataset.name;
+        ceramicBodyMat.color.set(state.mugColorHex);
+        renderMugTexture();
+      });
+    });
+
+    // Stage Controls (Front Snap & Auto-Rotate)
     let autoRotate = true;
-    const toggleSpinBtn = document.getElementById("toggleSpinBtn");
-    toggleSpinBtn.addEventListener("click", () => {
+    const spinToggleBtn = document.getElementById("spinToggleBtn");
+
+    spinToggleBtn.addEventListener("click", () => {
       autoRotate = !autoRotate;
-      toggleSpinBtn.textContent = "Auto-Rotate: " + (autoRotate ? "ON" : "OFF");
+      spinToggleBtn.textContent = "Auto-Rotate: " + (autoRotate ? "ON" : "OFF");
     });
 
+    document.getElementById("frontViewBtn").addEventListener("click", () => {
+      autoRotate = false;
+      spinToggleBtn.textContent = "Auto-Rotate: OFF";
+      mugGroup.rotation.y = 0;
+    });
+
+    // WhatsApp Order Button
+    document.getElementById("orderBtn").addEventListener("click", () => {
+      const phone = "919999999999"; // Replace with store WhatsApp number
+      const captionNote = state.caption.trim() ? ` | Caption: "${state.caption.trim()}"` : "";
+      const msg = encodeURIComponent(
+        `Hi! I want to order a Custom 3D Photo Mug (₹349) — Color: ${state.mugColorName}, Layout: ${state.layout}${captionNote}. I will share my photo here.`
+      );
+      window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
+    });
+
+    // Drag to Rotate & Scroll to Zoom
     let isDragging = false;
     let prevX = 0;
+    let prevY = 0;
 
     container.addEventListener("pointerdown", (e) => {
       isDragging = true;
       prevX = e.clientX;
+      prevY = e.clientY;
     });
 
     window.addEventListener("pointerup", () => { isDragging = false; });
@@ -655,13 +684,16 @@
     window.addEventListener("pointermove", (e) => {
       if (!isDragging) return;
       const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
       prevX = e.clientX;
-      mannequinGroup.rotation.y += dx * 0.01;
+      prevY = e.clientY;
+      mugGroup.rotation.y += dx * 0.012;
+      mugGroup.rotation.x = Math.max(-0.45, Math.min(0.45, mugGroup.rotation.x + dy * 0.008));
     });
 
     container.addEventListener("wheel", (e) => {
       e.preventDefault();
-      camera.position.z = Math.min(5.2, Math.max(1.8, camera.position.z + e.deltaY * 0.002));
+      camera.position.z = Math.min(4.8, Math.max(1.9, camera.position.z + e.deltaY * 0.002));
     }, { passive: false });
 
     window.addEventListener("resize", () => {
@@ -673,7 +705,7 @@
     function animate() {
       requestAnimationFrame(animate);
       if (autoRotate && !isDragging) {
-        mannequinGroup.rotation.y += 0.006;
+        mugGroup.rotation.y += 0.007;
       }
       renderer.render(scene, camera);
     }
