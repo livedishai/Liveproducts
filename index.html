@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Custom Photo Mug Studio — FHD MP4 &amp; 300 DPI Export</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Custom Photo Mug Studio — Mobile &amp; Desktop Ready</title>
   <style>
     :root {
       --bg: #0b0b0e;
-      --panel: rgba(255, 255, 255, 0.04);
+      --panel: rgba(20, 19, 27, 0.88);
       --border: rgba(212, 175, 55, 0.28);
       --gold: #d4af37;
       --gold-bright: #f2d26b;
@@ -16,14 +16,20 @@
       --muted: #9ca3af;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: radial-gradient(circle at top, #1b1826 0%, var(--bg) 65%);
       color: var(--text);
       min-height: 100vh;
-      padding: 18px;
+      padding: 16px;
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
     }
 
     .app {
@@ -35,10 +41,6 @@
       align-items: start;
     }
 
-    @media (max-width: 940px) {
-      .app { grid-template-columns: 1fr; }
-    }
-
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -47,11 +49,16 @@
       overflow: hidden;
     }
 
+    .stage-card {
+      position: sticky;
+      top: 16px;
+    }
+
     .stage-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 14px 18px;
+      padding: 12px 16px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       font-size: 13px;
       gap: 8px;
@@ -62,7 +69,7 @@
       color: var(--gold);
       font-weight: 700;
       letter-spacing: 1px;
-      font-size: 12px;
+      font-size: 11.5px;
     }
 
     .pill-badge {
@@ -71,17 +78,18 @@
       border: 1px solid var(--border);
       padding: 4px 10px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
     }
 
     #canvasWrap {
       position: relative;
       width: 100%;
-      height: 510px;
+      height: 500px;
       background: radial-gradient(circle at 50% 42%, #262234 0%, #0d0d12 82%);
       cursor: grab;
       user-select: none;
+      touch-action: none;
     }
 
     #canvasWrap:active { cursor: grabbing; }
@@ -94,44 +102,48 @@
 
     .stage-controls {
       position: absolute;
-      bottom: 14px;
-      right: 14px;
+      bottom: 12px;
+      right: 12px;
+      left: 12px;
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
       justify-content: flex-end;
       z-index: 3;
+      pointer-events: none;
     }
 
     .stage-btn {
-      background: rgba(11, 11, 14, 0.84);
+      pointer-events: auto;
+      background: rgba(11, 11, 14, 0.86);
       color: var(--gold-bright);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 7px 12px;
-      font-size: 11.5px;
+      padding: 8px 13px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      min-height: 36px;
     }
 
     .stage-btn:hover, .stage-btn.active { background: var(--gold-soft); }
 
     .stage-bottom {
-      padding: 12px 18px;
+      padding: 10px 16px;
       border-top: 1px solid rgba(255, 255, 255, 0.07);
       display: flex;
       justify-content: space-between;
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
       gap: 10px;
       flex-wrap: wrap;
     }
 
     .controls {
-      padding: 20px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 15px;
+      gap: 16px;
     }
 
     h1 { font-size: 20px; margin-top: 6px; }
@@ -162,17 +174,17 @@
       text-transform: uppercase;
       letter-spacing: 0.9px;
       color: var(--muted);
-      margin-bottom: 7px;
+      margin-bottom: 8px;
     }
 
     .upload-box {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       border: 1.5px dashed var(--gold);
-      border-radius: 13px;
-      padding: 12px;
+      border-radius: 14px;
+      padding: 15px 12px;
       text-align: center;
       cursor: pointer;
       background: rgba(212, 175, 55, 0.06);
@@ -180,8 +192,8 @@
     }
 
     .upload-box:hover { background: rgba(212, 175, 55, 0.13); }
-    .upload-box strong { color: var(--gold-bright); font-size: 13px; }
-    .upload-box span { color: var(--muted); font-size: 11.5px; }
+    .upload-box strong { color: var(--gold-bright); font-size: 13.5px; }
+    .upload-box span { color: var(--muted); font-size: 12px; }
 
     .input-row {
       display: flex;
@@ -190,13 +202,15 @@
 
     .text-input, .select-input {
       flex: 1;
-      padding: 9px 12px;
-      border-radius: 11px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      min-width: 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
       background: rgba(255, 255, 255, 0.05);
       color: var(--text);
-      font-size: 13px;
+      font-size: 14px;
       outline: none;
+      min-height: 42px;
     }
 
     .select-input option {
@@ -207,15 +221,16 @@
     .text-input:focus, .select-input:focus { border-color: var(--gold); }
 
     .mini-btn {
-      padding: 7px 10px;
-      border-radius: 10px;
+      padding: 8px 12px;
+      border-radius: 11px;
       border: 1px solid var(--border);
       background: var(--gold-soft);
       color: var(--gold-bright);
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      min-height: 38px;
     }
 
     .mini-btn.active {
@@ -237,22 +252,23 @@
 
     .row-pills {
       display: flex;
-      gap: 7px;
+      gap: 8px;
       flex-wrap: wrap;
       align-items: center;
     }
 
     .pill {
-      padding: 7px 11px;
+      padding: 9px 13px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: transparent;
       color: var(--text);
-      font-size: 11.5px;
+      font-size: 12px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      min-height: 38px;
     }
 
     .pill.active {
@@ -263,16 +279,16 @@
     }
 
     .color-dot {
-      width: 13px;
-      height: 13px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.35);
       display: inline-block;
     }
 
     .swatch-circle {
-      width: 24px;
-      height: 24px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.25);
       cursor: pointer;
@@ -289,17 +305,18 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 11px;
+      font-size: 12px;
       color: var(--muted);
-      padding: 3px 8px;
+      padding: 5px 10px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       cursor: pointer;
+      min-height: 32px;
     }
 
     input[type="color"] {
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       border: none;
       background: transparent;
       cursor: pointer;
@@ -308,12 +325,12 @@
 
     .transform-box, .text-style-box, .export-box, .bg-box {
       border: 1px solid rgba(255, 255, 255, 0.09);
-      background: rgba(0, 0, 0, 0.22);
+      background: rgba(0, 0, 0, 0.24);
       border-radius: 14px;
-      padding: 12px;
+      padding: 13px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 11px;
     }
 
     .bg-box {
@@ -329,24 +346,21 @@
     .export-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    @media (max-width: 520px) {
-      .export-grid { grid-template-columns: 1fr; }
+      gap: 9px;
     }
 
     .export-btn {
-      padding: 11px 12px;
+      padding: 12px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: rgba(212, 175, 55, 0.12);
       color: var(--gold-bright);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
       text-align: center;
       transition: 0.2s ease;
+      min-height: 52px;
     }
 
     .export-btn:hover:not(:disabled) {
@@ -368,21 +382,73 @@
 
     .action-group {
       display: flex;
-      gap: 5px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
     .slider-line {
       display: grid;
-      grid-template-columns: 78px 1fr 48px;
+      grid-template-columns: 64px 28px 1fr 28px 46px;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       font-size: 12px;
       color: var(--muted);
     }
 
+    .slider-line.simple-slider {
+      grid-template-columns: 74px 1fr 44px;
+    }
+
+    .nudge-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nudge-btn:active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+    }
+
     input[type="range"] {
-      accent-color: var(--gold);
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--gold-bright);
+      border: 2px solid #0b0b0e;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--gold-bright);
+      border: 2px solid #0b0b0e;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
       cursor: pointer;
     }
 
@@ -390,56 +456,130 @@
       text-align: right;
       color: var(--text);
       font-variant-numeric: tabular-nums;
+      font-size: 12px;
     }
 
     .cta {
       width: 100%;
-      padding: 13px;
+      padding: 15px;
       border: none;
       border-radius: 14px;
       background: linear-gradient(135deg, var(--gold-bright), #b6881d);
       color: #0b0b0e;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 15px;
       cursor: pointer;
+      min-height: 50px;
     }
 
     .status {
       font-size: 12px;
       color: var(--gold-bright);
-      min-height: 16px;
+      min-height: 18px;
+      line-height: 1.4;
+    }
+
+    /* Mobile & Tablet Responsive Layout */
+    @media (max-width: 940px) {
+      body {
+        padding: 10px;
+        padding-bottom: calc(20px + env(safe-area-inset-bottom));
+      }
+
+      .app {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      /* Keep the 3D mug pinned at top while scrolling controls on mobile */
+      .stage-card {
+        position: sticky;
+        top: 8px;
+        z-index: 20;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      }
+
+      .stage-top {
+        padding: 9px 12px;
+      }
+
+      #canvasWrap {
+        height: 36vh;
+        min-height: 245px;
+        max-height: 320px;
+      }
+
+      .stage-bottom {
+        padding: 8px 12px;
+        font-size: 11px;
+      }
+
+      .controls {
+        padding: 14px;
+        gap: 14px;
+      }
+
+      h1 {
+        font-size: 18px;
+      }
+
+      /* 16px prevents iOS Safari auto-zoom on input focus */
+      .text-input, .select-input {
+        font-size: 16px;
+        padding: 10px 12px;
+      }
+
+      /* Horizontal scrollable layer strip on narrow phones */
+      #layerList {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      #layerList .pill {
+        flex-shrink: 0;
+      }
+
+      .input-row {
+        flex-direction: column;
+      }
+
+      .export-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <!-- Left: Interactive 3D Ceramic Mug Viewport -->
-    <div class="card">
+    <!-- Top / Left: Sticky Interactive 3D Ceramic Mug Viewport -->
+    <div class="card stage-card">
       <div class="stage-top">
         <span class="brand-tag">CUSTOM GIFT STUDIO • 3D MUG</span>
-        <span class="pill-badge">FHD .MP4 WHATSAPP READY + 300 DPI PRINT</span>
+        <span class="pill-badge" id="videoSpecBadge">FHD 1080P + 300 DPI PRINT</span>
       </div>
 
-      <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
+      <div id="canvasWrap" title="Drag to rotate 360°, pinch or scroll to zoom">
         <div class="stage-controls">
-          <button class="stage-btn" id="frontViewBtn">Front Print View</button>
-          <button class="stage-btn" id="spinToggleBtn">Auto-Rotate: ON</button>
+          <button class="stage-btn" id="frontViewBtn">Front View</button>
+          <button class="stage-btn" id="spinToggleBtn">Spin: ON</button>
         </div>
       </div>
 
       <div class="stage-bottom">
-        <span>Print Spec: 200 × 85 mm (2362 × 1004 px @ 300 DPI, Mirrored)</span>
+        <span>Drag to orbit • Pinch/Scroll to zoom</span>
         <span id="layerCountLabel">Layers: 1</span>
       </div>
     </div>
 
-    <!-- Right: Photo Upload, BG Remover, Text, Transform & Exports -->
+    <!-- Bottom / Right: Touch-Friendly Customization Controls -->
     <div class="card controls">
       <div>
         <span class="pill-badge">PRODUCTION-READY STUDIO</span>
         <h1>Custom Photo &amp; Message Mug</h1>
         <p class="desc">
-          Upload logos or photos, remove unwanted outer backgrounds in one click, add text, and export mirrored 300 DPI print sheets or WhatsApp-ready FHD .mp4 videos.
+          Upload photos or logos, remove outer backgrounds cleanly, add custom text, and export mirrored 300 DPI print sheets or 15s 360° videos.
         </p>
         <div class="price-row">
           <span class="price">₹349</span>
@@ -450,8 +590,8 @@
       <div>
         <span class="label">1. Add Photo / Logo(s)</span>
         <label class="upload-box" for="photoInput">
-          <strong>+ Upload Photo or Logo (JPG / PNG / WebP)</strong>
-          <span>Select one or multiple files to place on the mug</span>
+          <strong>+ Tap to Upload Photo or Logo</strong>
+          <span>Supports JPG, PNG &amp; WebP (single or multiple)</span>
           <input type="file" id="photoInput" accept="image/*" multiple style="display:none;" />
         </label>
       </div>
@@ -459,10 +599,10 @@
       <!-- Background Remover Box -->
       <div class="bg-box" id="bgRemoveBox" style="display:none;">
         <div class="transform-header">
-          <strong style="font-size:12.5px; color:var(--gold-bright);">Outer Background Remover</strong>
+          <strong style="font-size:13px; color:var(--gold-bright);">Outer Background Remover</strong>
           <button class="mini-btn" id="toggleBgBtn">Remove BG: OFF</button>
         </div>
-        <div class="slider-line" id="toleranceRow" style="display:none;">
+        <div class="slider-line simple-slider" id="toleranceRow" style="display:none;">
           <span>Tolerance</span>
           <input type="range" id="bgToleranceSlider" min="10" max="90" value="36" />
           <span class="slider-val" id="bgToleranceVal">36</span>
@@ -504,7 +644,7 @@
         </div>
 
         <div>
-          <span class="label" style="margin-bottom:5px;">Font Thickness</span>
+          <span class="label" style="margin-bottom:6px;">Font Thickness</span>
           <div class="row-pills" id="fontWeightPills">
             <button class="pill" data-weight="300">Light</button>
             <button class="pill" data-weight="400">Regular</button>
@@ -514,7 +654,7 @@
         </div>
 
         <div>
-          <span class="label" style="margin-bottom:5px;">Font Color</span>
+          <span class="label" style="margin-bottom:6px;">Font Color</span>
           <div class="row-pills" id="fontColorRow">
             <button class="swatch-circle" data-color="#1c1917" style="background:#1c1917;" title="Obsidian Black"></button>
             <button class="swatch-circle" data-color="#ffffff" style="background:#ffffff;" title="Pure White"></button>
@@ -533,7 +673,7 @@
       <!-- Position, Scale, Rotation & Layer Depth -->
       <div class="transform-box">
         <div class="transform-header">
-          <strong style="font-size:12.5px; color:var(--gold-bright);" id="activeLayerTitle">Selected: Layer 1</strong>
+          <strong style="font-size:13px; color:var(--gold-bright);" id="activeLayerTitle">Selected: Layer 1</strong>
           <div class="action-group">
             <button class="mini-btn" id="bringForwardBtn" title="Move layer in front">↑ Front</button>
             <button class="mini-btn" id="sendBackwardBtn" title="Move layer behind">↓ Back</button>
@@ -544,25 +684,33 @@
 
         <div class="slider-line">
           <span>Scale</span>
+          <button class="nudge-btn" data-target="scale" data-delta="-5" aria-label="Decrease scale">−</button>
           <input type="range" id="scaleSlider" min="25" max="250" value="100" />
+          <button class="nudge-btn" data-target="scale" data-delta="5" aria-label="Increase scale">+</button>
           <span class="slider-val" id="scaleVal">100%</span>
         </div>
 
         <div class="slider-line">
           <span>Move X</span>
+          <button class="nudge-btn" data-target="x" data-delta="-4" aria-label="Move left">−</button>
           <input type="range" id="xSlider" min="-100" max="100" value="0" />
+          <button class="nudge-btn" data-target="x" data-delta="4" aria-label="Move right">+</button>
           <span class="slider-val" id="xVal">0</span>
         </div>
 
         <div class="slider-line">
           <span>Move Y</span>
+          <button class="nudge-btn" data-target="y" data-delta="-4" aria-label="Move up">−</button>
           <input type="range" id="ySlider" min="-100" max="100" value="0" />
+          <button class="nudge-btn" data-target="y" data-delta="4" aria-label="Move down">+</button>
           <span class="slider-val" id="yVal">0</span>
         </div>
 
         <div class="slider-line">
           <span>Rotate</span>
+          <button class="nudge-btn" data-target="rot" data-delta="-5" aria-label="Rotate counter-clockwise">−</button>
           <input type="range" id="rotSlider" min="0" max="360" value="0" />
+          <button class="nudge-btn" data-target="rot" data-delta="5" aria-label="Rotate clockwise">+</button>
           <span class="slider-val" id="rotVal">0°</span>
         </div>
       </div>
@@ -581,13 +729,13 @@
 
       <!-- Production & Sharing Exports -->
       <div class="export-box">
-        <span class="label" style="margin-bottom:0; color:var(--gold-bright);">5. Production &amp; Preview Exports (₹0 Client-Side)</span>
+        <span class="label" style="margin-bottom:0; color:var(--gold-bright);">5. Production &amp; Preview Exports</span>
         <div class="export-grid">
           <button class="export-btn" id="exportPrintBtn">
-            🖨️ Sublimation Sheet<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">Mirrored • 200×85mm @ 300 DPI</span>
+            🖨️ Sublimation Sheet<br><span style="font-size:11px; font-weight:400; color:var(--muted);">Mirrored • 200×85mm @ 300 DPI</span>
           </button>
           <button class="export-btn" id="exportLoopBtn">
-            🎬 15s FHD .MP4 Video<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">1920×1080 H.264 • WhatsApp Ready</span>
+            🎬 15s 360° Spin Video<br><span id="videoBtnSub" style="font-size:11px; font-weight:400; color:var(--muted);">Full HD • Single 360° Spin</span>
           </button>
         </div>
       </div>
@@ -601,8 +749,7 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
-        "mp4-muxer": "https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.mjs"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
       }
     }
   </script>
@@ -763,8 +910,8 @@
     }
 
     try {
-      const width = Math.max(300, container.clientWidth);
-      const height = Math.max(300, container.clientHeight);
+      const width = Math.max(240, container.clientWidth);
+      const height = Math.max(220, container.clientHeight);
       const defaultDpr = Math.min(window.devicePixelRatio || 1, 2);
 
       const scene = new THREE.Scene();
@@ -970,7 +1117,7 @@
           ctx.textAlign = "center";
           ctx.fillText("YOUR PHOTO", 0, -10);
           ctx.font = "22px sans-serif";
-          ctx.fillText("Move, scale & 360° rotate", 0, 30);
+          ctx.fillText("Tap below to upload", 0, 30);
         } else if (layer.type === "photo" && layer.img) {
           const source = layer.removeBg && layer.cutoutCanvas ? layer.cutoutCanvas : layer.img;
           const srcW = source.width || layer.img.naturalWidth || layer.img.width;
@@ -1065,13 +1212,13 @@
         }, "image/png");
       });
 
-      // 2. Export 15s FHD (1920x1080) WhatsApp-Ready .MP4 Video (₹0 Client-Side)
+      // 2. Export 15s Single 360° Spin Video (1080p on desktop, 720p on mobile for smooth capture)
       let isRecordingLoop = false;
       const exportLoopBtn = document.getElementById("exportLoopBtn");
 
       function restorePreviewSize() {
-        const curW = Math.max(300, container.clientWidth);
-        const curH = Math.max(300, container.clientHeight);
+        const curW = Math.max(240, container.clientWidth);
+        const curH = Math.max(220, container.clientHeight);
         const curDpr = Math.min(window.devicePixelRatio || 1, 2);
         camera.aspect = curW / curH;
         camera.updateProjectionMatrix();
@@ -1079,74 +1226,13 @@
         renderer.setSize(curW, curH, false);
       }
 
-      function triggerDownload(blob, filename) {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-      }
-
-      async function exportFhdMp4WithWebCodecs(fhdW, fhdH, totalFrames, fps) {
-        const { Muxer, ArrayBufferTarget } = await import("mp4-muxer");
-
-        const target = new ArrayBufferTarget();
-        const muxer = new Muxer({
-          target,
-          video: {
-            codec: "avc",
-            width: fhdW,
-            height: fhdH
-          },
-          fastStart: "in-memory"
-        });
-
-        let encoderError = null;
-        const encoder = new VideoEncoder({
-          output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
-          error: (e) => { encoderError = e; }
-        });
-
-        encoder.configure({
-          codec: "avc1.420028", // H.264 Baseline Level 4.0 (universally supported by WhatsApp Android & iOS)
-          width: fhdW,
-          height: fhdH,
-          bitrate: 7_500_000,
-          framerate: fps
-        });
-
-        const frameDurationUs = Math.round(1_000_000 / fps);
-
-        for (let i = 0; i < totalFrames; i++) {
-          if (encoderError) throw encoderError;
-          const t = i / totalFrames;
-          mugGroup.rotation.y = t * Math.PI * 2;
-          renderer.render(scene, camera);
-
-          const frame = new VideoFrame(renderer.domElement, {
-            timestamp: i * frameDurationUs,
-            duration: frameDurationUs
-          });
-          encoder.encode(frame, { keyFrame: i % (fps * 2) === 0 });
-          frame.close();
-
-          if (i % 15 === 0) {
-            const pct = Math.round((i / totalFrames) * 100);
-            statusBar.textContent = `Encoding 15s FHD .MP4 (1920×1080)... ${pct}%`;
-            await new Promise((r) => setTimeout(r, 0));
-          }
+      exportLoopBtn.addEventListener("click", () => {
+        if (isRecordingLoop) return;
+        if (typeof MediaRecorder === "undefined" || !renderer.domElement.captureStream) {
+          statusBar.textContent = "Video capture is not supported in this browser — try Chrome or Edge.";
+          return;
         }
 
-        await encoder.flush();
-        muxer.finalize();
-        if (encoderError) throw encoderError;
-
-        return new Blob([target.buffer], { type: "video/mp4" });
-      }
-
-      exportLoopBtn.addEventListener("click", async () => {
-        if (isRecordingLoop) return;
         isRecordingLoop = true;
         exportLoopBtn.disabled = true;
         const prevAutoRotate = autoRotate;
@@ -1155,84 +1241,69 @@
         mugGroup.rotation.x = 0;
         mugGroup.rotation.y = 0;
 
-        const fhdW = 1920;
-        const fhdH = 1080;
-        camera.aspect = fhdW / fhdH;
+        const isMobile = window.innerWidth < 768;
+        const recW = isMobile ? 1280 : 1920;
+        const recH = isMobile ? 720 : 1080;
+        const resLabel = isMobile ? "720p HD" : "1080p FHD";
+
+        camera.aspect = recW / recH;
         camera.updateProjectionMatrix();
         renderer.setPixelRatio(1);
-        renderer.setSize(fhdW, fhdH, false);
+        renderer.setSize(recW, recH, false);
         renderer.render(scene, camera);
 
-        try {
-          // Path A: Hardware WebCodecs H.264 + mp4-muxer (fastest, exact 30fps, WhatsApp-compatible MP4)
-          if (typeof VideoEncoder !== "undefined" && typeof VideoFrame !== "undefined") {
-            statusBar.textContent = "Encoding 15s FHD .MP4 (1920×1080)... 0%";
-            const mp4Blob = await exportFhdMp4WithWebCodecs(fhdW, fhdH, 450, 30);
-            triggerDownload(mp4Blob, "Custom-3D-Mug-15s-FHD-1080p.mp4");
-            mugGroup.rotation.y = 0;
-            restorePreviewSize();
-            isRecordingLoop = false;
-            exportLoopBtn.disabled = false;
-            autoRotate = prevAutoRotate;
-            statusBar.textContent = "Downloaded WhatsApp-ready 15s FHD .MP4 (1920×1080 H.264).";
-            return;
-          }
+        const stream = renderer.domElement.captureStream(30);
+        const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+          ? "video/webm;codecs=vp9"
+          : (MediaRecorder.isTypeSupported("video/webm") ? "video/webm" : "");
+        const recorder = mimeType
+          ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: isMobile ? 4_500_000 : 8_000_000 })
+          : new MediaRecorder(stream);
 
-          // Path B: Native MediaRecorder MP4 fallback (e.g. Safari / iOS)
-          const mp4Mime = ["video/mp4;codecs=avc1", "video/mp4"].find(
-            (m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)
-          );
+        const chunks = [];
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
 
-          if (mp4Mime && renderer.domElement.captureStream) {
-            const stream = renderer.domElement.captureStream(30);
-            const recorder = new MediaRecorder(stream, {
-              mimeType: mp4Mime,
-              videoBitsPerSecond: 7_500_000
-            });
-            const chunks = [];
-            recorder.ondataavailable = (e) => {
-              if (e.data && e.data.size > 0) chunks.push(e.data);
-            };
-            recorder.onstop = () => {
-              const blob = new Blob(chunks, { type: "video/mp4" });
-              triggerDownload(blob, "Custom-3D-Mug-15s-FHD-1080p.mp4");
-              mugGroup.rotation.y = 0;
-              restorePreviewSize();
-              isRecordingLoop = false;
-              exportLoopBtn.disabled = false;
-              autoRotate = prevAutoRotate;
-              statusBar.textContent = "Downloaded WhatsApp-ready 15s FHD .MP4 (1920×1080).";
-            };
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: mimeType || "video/webm" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `Custom-3D-Mug-15s-${isMobile ? "720p" : "1080p"}-360-Spin.webm`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
 
-            recorder.start();
-            const durationMs = 15000;
-            const startTime = performance.now();
-            const stepNative = (now) => {
-              const elapsed = now - startTime;
-              const t = Math.min(1, elapsed / durationMs);
-              const rem = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
-              statusBar.textContent = `Recording 15s FHD .MP4... ${rem}s left`;
-              mugGroup.rotation.y = t * Math.PI * 2;
-              renderer.render(scene, camera);
-              if (t < 1) requestAnimationFrame(stepNative);
-              else {
-                mugGroup.rotation.y = 0;
-                recorder.stop();
-              }
-            };
-            requestAnimationFrame(stepNative);
-            return;
-          }
-
-          throw new Error("MP4 encoding is not supported in this browser — please open in Chrome, Edge, or Safari.");
-        } catch (err) {
           mugGroup.rotation.y = 0;
           restorePreviewSize();
           isRecordingLoop = false;
           exportLoopBtn.disabled = false;
           autoRotate = prevAutoRotate;
-          statusBar.textContent = "MP4 Export Note: " + (err && err.message ? err.message : String(err));
+          statusBar.textContent = `Downloaded 15s ${resLabel} (${recW}×${recH}) single-spin 360° video.`;
+        };
+
+        recorder.start();
+
+        const durationMs = 15000;
+        const startTime = performance.now();
+
+        function stepLoop(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / durationMs);
+          const remainingSec = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
+          statusBar.textContent = `Recording 15s ${resLabel} (${recW}×${recH}) spin... ${remainingSec}s left`;
+
+          mugGroup.rotation.y = t * Math.PI * 2;
+          renderer.render(scene, camera);
+
+          if (t < 1) {
+            requestAnimationFrame(stepLoop);
+          } else {
+            mugGroup.rotation.y = 0;
+            recorder.stop();
+          }
         }
+        requestAnimationFrame(stepLoop);
       });
 
       const layerListEl = document.getElementById("layerList");
@@ -1337,6 +1408,30 @@
         rotVal.textContent = `${deg}°`;
       }
 
+      // Fine-step +/- nudge buttons for precise mobile slider adjustments
+      document.querySelectorAll(".nudge-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const active = getSelectedLayer();
+          if (!active) return;
+          const target = btn.dataset.target;
+          const delta = parseInt(btn.dataset.delta, 10) || 0;
+
+          if (target === "scale") {
+            const nextPct = Math.min(250, Math.max(25, Math.round(active.scale * 100) + delta));
+            active.scale = nextPct / 100;
+          } else if (target === "x") {
+            const nextX = Math.min(100, Math.max(-100, Math.round(active.nx * 100) + delta));
+            active.nx = nextX / 100;
+          } else if (target === "y") {
+            const nextY = Math.min(100, Math.max(-100, Math.round(active.ny * 100) + delta));
+            active.ny = nextY / 100;
+          } else if (target === "rot") {
+            active.rotDeg = (((active.rotDeg + delta) % 360) + 360) % 360;
+          }
+          renderMug();
+        });
+      });
+
       toggleBgBtn.addEventListener("click", () => {
         const active = getSelectedLayer();
         if (!active || active.type !== "photo" || !active.img) return;
@@ -1346,7 +1441,7 @@
         }
         renderMug();
         statusBar.textContent = active.removeBg
-          ? `Removed outer background for "${active.name}" — adjust Tolerance if needed.`
+          ? `Removed outer background for "${active.name}".`
           : `Restored original background for "${active.name}".`;
       });
 
@@ -1458,7 +1553,7 @@
         active.scale = 1.0;
         active.rotDeg = 0;
         renderMug();
-        statusBar.textContent = `Reset position, scale, and rotation for "${active.name}".`;
+        statusBar.textContent = `Reset "${active.name}".`;
       });
 
       document.getElementById("deleteLayerBtn").addEventListener("click", () => {
@@ -1515,7 +1610,7 @@
               mugGroup.rotation.y = 0;
               renderMug();
               if (i === files.length - 1) {
-                statusBar.textContent = `Added ${files.length} photo(s) — tap "Remove BG: OFF" to strip outer background.`;
+                statusBar.textContent = `Added ${files.length} photo(s).`;
               }
             };
             img.src = ev.target.result;
@@ -1529,7 +1624,7 @@
         const input = document.getElementById("textLayerInput");
         const val = input.value.trim();
         if (!val) {
-          statusBar.textContent = "Enter text first before clicking + Add Text.";
+          statusBar.textContent = "Enter text first before tapping + Add Text.";
           return;
         }
         const id = nextLayerId++;
@@ -1573,12 +1668,12 @@
 
       spinToggleBtn.addEventListener("click", () => {
         autoRotate = !autoRotate;
-        spinToggleBtn.textContent = "Auto-Rotate: " + (autoRotate ? "ON" : "OFF");
+        spinToggleBtn.textContent = "Spin: " + (autoRotate ? "ON" : "OFF");
       });
 
       document.getElementById("frontViewBtn").addEventListener("click", () => {
         autoRotate = false;
-        spinToggleBtn.textContent = "Auto-Rotate: OFF";
+        spinToggleBtn.textContent = "Spin: OFF";
         mugGroup.rotation.y = 0;
       });
 
@@ -1599,32 +1694,74 @@
         window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
       });
 
-      let isDragging = false;
+      // Multi-touch support: 1-finger orbit + 2-finger pinch-to-zoom + desktop mouse drag/wheel
+      const activePointers = new Map();
       let prevX = 0;
       let prevY = 0;
+      let initialPinchDist = null;
+      let initialCamZ = camera.position.z;
+
+      function getPinchDistance() {
+        const pts = Array.from(activePointers.values());
+        if (pts.length < 2) return null;
+        const dx = pts[0].x - pts[1].x;
+        const dy = pts[0].y - pts[1].y;
+        return Math.hypot(dx, dy);
+      }
 
       container.addEventListener("pointerdown", (e) => {
         if (isRecordingLoop) return;
-        isDragging = true;
-        prevX = e.clientX;
-        prevY = e.clientY;
+        container.setPointerCapture(e.pointerId);
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 1) {
+          prevX = e.clientX;
+          prevY = e.clientY;
+          initialPinchDist = null;
+        } else if (activePointers.size === 2) {
+          initialPinchDist = getPinchDistance();
+          initialCamZ = camera.position.z;
+        }
       });
 
-      window.addEventListener("pointerup", () => { isDragging = false; });
+      container.addEventListener("pointermove", (e) => {
+        if (!activePointers.has(e.pointerId) || isRecordingLoop) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-      window.addEventListener("pointermove", (e) => {
-        if (!isDragging || isRecordingLoop) return;
-        const dx = e.clientX - prevX;
-        const dy = e.clientY - prevY;
-        prevX = e.clientX;
-        prevY = e.clientY;
-        mugGroup.rotation.y += dx * 0.012;
-        mugGroup.rotation.x = Math.max(-0.45, Math.min(0.45, mugGroup.rotation.x + dy * 0.008));
+        if (activePointers.size === 1) {
+          const dx = e.clientX - prevX;
+          const dy = e.clientY - prevY;
+          prevX = e.clientX;
+          prevY = e.clientY;
+          mugGroup.rotation.y += dx * 0.013;
+          mugGroup.rotation.x = Math.max(-0.45, Math.min(0.45, mugGroup.rotation.x + dy * 0.009));
+        } else if (activePointers.size === 2 && initialPinchDist) {
+          const curDist = getPinchDistance();
+          if (curDist && curDist > 0) {
+            const scaleFactor = initialPinchDist / curDist;
+            camera.position.z = Math.min(4.8, Math.max(1.85, initialCamZ * scaleFactor));
+          }
+        }
       });
+
+      function endPointer(e) {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 1) {
+          const remaining = Array.from(activePointers.values())[0];
+          prevX = remaining.x;
+          prevY = remaining.y;
+          initialPinchDist = null;
+        } else if (activePointers.size === 0) {
+          initialPinchDist = null;
+        }
+      }
+
+      container.addEventListener("pointerup", endPointer);
+      container.addEventListener("pointercancel", endPointer);
 
       container.addEventListener("wheel", (e) => {
         e.preventDefault();
-        camera.position.z = Math.min(4.8, Math.max(1.9, camera.position.z + e.deltaY * 0.002));
+        camera.position.z = Math.min(4.8, Math.max(1.85, camera.position.z + e.deltaY * 0.002));
       }, { passive: false });
 
       window.addEventListener("resize", () => {
@@ -1633,11 +1770,11 @@
       });
 
       renderMug();
-      statusBar.textContent = "Ready — exports WhatsApp-compatible 15s FHD .MP4 & 300 DPI print sheet.";
+      statusBar.textContent = "Ready — drag or pinch the 3D mug and customize below.";
 
       function animate() {
         requestAnimationFrame(animate);
-        if (autoRotate && !isDragging && !isRecordingLoop) {
+        if (autoRotate && activePointers.size === 0 && !isRecordingLoop) {
           mugGroup.rotation.y += 0.007;
         }
         renderer.render(scene, camera);
