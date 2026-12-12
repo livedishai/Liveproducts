@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Custom Photo Mug Studio — Print-Ready Sublimation &amp; 360° Export</title>
+  <title>3D Custom Photo Mug Studio — Print-Ready Sublimation &amp; 15s 360° Export</title>
   <style>
     :root {
       --bg: #0b0b0e;
@@ -336,7 +336,7 @@
     }
 
     .export-btn:disabled {
-      opacity: 0.5;
+      opacity: 0.55;
       cursor: wait;
     }
 
@@ -399,7 +399,7 @@
     <div class="card">
       <div class="stage-top">
         <span class="brand-tag">CUSTOM GIFT STUDIO • 3D MUG</span>
-        <span class="pill-badge">300 DPI SUBLIMATION + 360° EXPORT</span>
+        <span class="pill-badge">300 DPI SUBLIMATION + 15S 360° EXPORT</span>
       </div>
 
       <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
@@ -422,7 +422,7 @@
         <span class="pill-badge">PRODUCTION-READY STUDIO</span>
         <h1>Custom Photo &amp; Message Mug</h1>
         <p class="desc">
-          Design your mug in 3D, then export a 360° loop preview video or a mirrored 300 DPI sublimation print sheet ready for your heat press.
+          Design your mug in 3D, then export a 15-second 360° loop preview video or a mirrored 300 DPI sublimation print sheet ready for your heat press.
         </p>
         <div class="price-row">
           <span class="price">₹349</span>
@@ -557,12 +557,12 @@
             🖨️ Sublimation Sheet<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">Mirrored • 200×85mm @ 300 DPI</span>
           </button>
           <button class="export-btn" id="exportLoopBtn">
-            🎬 360° Loop Video<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">Seamless 4s Spin for WhatsApp</span>
+            🎬 15s 360° Loop Video<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">3 Smooth Spins • Ready to Share</span>
           </button>
         </div>
       </div>
 
-      <div class="status" id="statusBar">Ready — design your mug or export print-ready &amp; 360° loop files.</div>
+      <div class="status" id="statusBar">Ready — design your mug or export print-ready &amp; 15s 360° loop files.</div>
 
       <button class="cta" id="orderBtn">Order Custom Mug on WhatsApp</button>
     </div>
@@ -592,7 +592,6 @@
     camera.position.set(0, 0.95, 3.35);
     camera.lookAt(0, 0.58, 0);
 
-    // preserveDrawingBuffer: true ensures clean frame capture for 360° loop recording
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: false,
@@ -627,7 +626,7 @@
     // High-res 300 DPI equivalent print canvas: 2362 x 1004 px (200mm x 85mm at 300 DPI)
     const PRINT_W = 2362;
     const PRINT_H = 1004;
-    const SAFE_MARGIN = 355; // ~30mm unprinted clearance around handle
+    const SAFE_MARGIN = 355;
 
     const printCanvas = document.createElement("canvas");
     printCanvas.width = PRINT_W;
@@ -842,31 +841,26 @@
 
     // 1. Export Print-Ready Mirrored Sublimation PNG (2362 x 1004 px = 200mm x 85mm @ 300 DPI)
     document.getElementById("exportPrintBtn").addEventListener("click", () => {
-      // Render clean design without red guide lines onto a staging canvas
       const cleanCanvas = document.createElement("canvas");
       cleanCanvas.width = PRINT_W;
       cleanCanvas.height = PRINT_H;
       const cleanCtx = cleanCanvas.getContext("2d");
       drawDesignOntoContext(cleanCtx, false);
 
-      // Create final mirrored output canvas (horizontal flip for heat-press transfer)
       const mirrorCanvas = document.createElement("canvas");
       mirrorCanvas.width = PRINT_W;
       mirrorCanvas.height = PRINT_H;
       const mCtx = mirrorCanvas.getContext("2d");
 
-      // White paper background for sublimation transfer paper
       mCtx.fillStyle = "#ffffff";
       mCtx.fillRect(0, 0, PRINT_W, PRINT_H);
 
-      // Flip horizontally so text and photos transfer right-way-round onto the mug
       mCtx.save();
       mCtx.translate(PRINT_W, 0);
       mCtx.scale(-1, 1);
       mCtx.drawImage(cleanCanvas, 0, 0);
       mCtx.restore();
 
-      // Subtle outer cut-guide border on the transfer sheet
       mCtx.strokeStyle = "rgba(0,0,0,0.22)";
       mCtx.lineWidth = 2;
       mCtx.strokeRect(1, 1, PRINT_W - 2, PRINT_H - 2);
@@ -883,14 +877,14 @@
       }, "image/png");
     });
 
-    // 2. Export Seamless 360° Loop Video directly from the 3D Canvas
+    // 2. Export Seamless 15-Second 360° Loop Video (3 full rotations @ 5s per turn)
     let isRecordingLoop = false;
     const exportLoopBtn = document.getElementById("exportLoopBtn");
 
     exportLoopBtn.addEventListener("click", () => {
       if (isRecordingLoop) return;
       if (typeof MediaRecorder === "undefined" || !renderer.domElement.captureStream) {
-        statusBar.textContent = "Screen recording is not supported in this browser — try Chrome or Edge.";
+        statusBar.textContent = "Video capture is not supported in this browser — try Chrome or Edge.";
         return;
       }
 
@@ -899,7 +893,6 @@
       const prevAutoRotate = autoRotate;
       autoRotate = false;
 
-      // Reset to clean front angle before starting 360° loop
       mugGroup.rotation.x = 0;
       mugGroup.rotation.y = 0;
 
@@ -922,25 +915,29 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "Custom-3D-Mug-360-Loop.webm";
+        a.download = "Custom-3D-Mug-15s-360-Loop.webm";
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
 
         isRecordingLoop = false;
         exportLoopBtn.disabled = false;
         autoRotate = prevAutoRotate;
-        statusBar.textContent = "Downloaded seamless 360° loop video (Custom-3D-Mug-360-Loop.webm).";
+        statusBar.textContent = "Downloaded 15s seamless 360° loop video (Custom-3D-Mug-15s-360-Loop.webm).";
       };
 
-      statusBar.textContent = "Recording seamless 360° loop (4 seconds)...";
       recorder.start();
 
-      const durationMs = 4000;
+      const durationMs = 15000;
+      const rotations = 3; // 3 full 360° turns over 15s (5s per turn) -> ends cleanly at 0 rad
       const startTime = performance.now();
 
       function stepLoop(now) {
-        const t = Math.min(1, (now - startTime) / durationMs);
-        mugGroup.rotation.y = t * Math.PI * 2;
+        const elapsed = now - startTime;
+        const t = Math.min(1, elapsed / durationMs);
+        const remainingSec = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
+        statusBar.textContent = `Recording 15s 360° loop video... ${remainingSec}s remaining`;
+
+        mugGroup.rotation.y = t * Math.PI * 2 * rotations;
         renderer.render(scene, camera);
 
         if (t < 1) {
@@ -1008,320 +1005,4 @@
           pill.classList.toggle("active", pill.dataset.weight === String(active.fontWeight));
         });
 
-        document.querySelectorAll("#fontColorRow .swatch-circle").forEach((sw) => {
-          sw.classList.toggle(
-            "active",
-            sw.dataset.color.toLowerCase() === active.fontColor.toLowerCase()
-          );
-        });
-      } else {
-        textStyleBox.style.display = "none";
-      }
-
-      const depthTag =
-        state.layers.length > 1 ? ` (${activeIdx + 1}/${state.layers.length})` : "";
-      activeLayerTitle.textContent = `Selected: ${active.name}${depthTag}`;
-
-      const pct = Math.min(250, Math.max(25, Math.round(active.scale * 100)));
-      const xPos = Math.round(active.nx * 100);
-      const yPos = Math.round(active.ny * 100);
-      const deg = ((active.rotDeg % 360) + 360) % 360;
-
-      scaleSlider.value = pct;
-      xSlider.value = xPos;
-      ySlider.value = yPos;
-      rotSlider.value = deg;
-
-      scaleVal.textContent = `${pct}%`;
-      xVal.textContent = `${xPos}`;
-      yVal.textContent = `${yPos}`;
-      rotVal.textContent = `${deg}°`;
-    }
-
-    editSelectedTextInput.addEventListener("input", () => {
-      const active = getSelectedLayer();
-      if (!active || active.type !== "text") return;
-      const updated = editSelectedTextInput.value;
-      active.text = updated;
-      active.name = updated.trim().slice(0, 14) || "Text";
-      renderMug();
-    });
-
-    fontFamilySelect.addEventListener("change", () => {
-      const active = getSelectedLayer();
-      if (!active || active.type !== "text") return;
-      active.fontFamily = fontFamilySelect.value;
-      renderMug();
-    });
-
-    document.querySelectorAll("#fontWeightPills .pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const active = getSelectedLayer();
-        if (!active || active.type !== "text") return;
-        active.fontWeight = btn.dataset.weight;
-        renderMug();
-      });
-    });
-
-    document.querySelectorAll("#fontColorRow .swatch-circle").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const active = getSelectedLayer();
-        if (!active || active.type !== "text") return;
-        active.fontColor = btn.dataset.color;
-        renderMug();
-      });
-    });
-
-    customFontColor.addEventListener("input", () => {
-      const active = getSelectedLayer();
-      if (!active || active.type !== "text") return;
-      active.fontColor = customFontColor.value;
-      renderMug();
-    });
-
-    bringForwardBtn.addEventListener("click", () => {
-      const idx = state.layers.findIndex((l) => l.id === state.selectedId);
-      if (idx === -1 || idx >= state.layers.length - 1) return;
-      const temp = state.layers[idx];
-      state.layers[idx] = state.layers[idx + 1];
-      state.layers[idx + 1] = temp;
-      renderMug();
-      statusBar.textContent = `Moved "${temp.name}" forward.`;
-    });
-
-    sendBackwardBtn.addEventListener("click", () => {
-      const idx = state.layers.findIndex((l) => l.id === state.selectedId);
-      if (idx <= 0) return;
-      const temp = state.layers[idx];
-      state.layers[idx] = state.layers[idx - 1];
-      state.layers[idx - 1] = temp;
-      renderMug();
-      statusBar.textContent = `Moved "${temp.name}" backward.`;
-    });
-
-    scaleSlider.addEventListener("input", () => {
-      const active = getSelectedLayer();
-      if (!active) return;
-      const pct = Math.min(250, Math.max(25, parseInt(scaleSlider.value, 10) || 100));
-      active.scale = pct / 100;
-      renderMug();
-    });
-
-    xSlider.addEventListener("input", () => {
-      const active = getSelectedLayer();
-      if (!active) return;
-      active.nx = parseInt(xSlider.value, 10) / 100;
-      renderMug();
-    });
-
-    ySlider.addEventListener("input", () => {
-      const active = getSelectedLayer();
-      if (!active) return;
-      active.ny = parseInt(ySlider.value, 10) / 100;
-      renderMug();
-    });
-
-    rotSlider.addEventListener("input", () => {
-      const active = getSelectedLayer();
-      if (!active) return;
-      active.rotDeg = parseInt(rotSlider.value, 10) || 0;
-      renderMug();
-    });
-
-    document.getElementById("resetLayerBtn").addEventListener("click", () => {
-      const active = getSelectedLayer();
-      if (!active) return;
-      active.nx = 0;
-      active.ny = 0;
-      active.scale = 1.0;
-      active.rotDeg = 0;
-      renderMug();
-      statusBar.textContent = `Reset position, scale, and rotation for "${active.name}".`;
-    });
-
-    document.getElementById("deleteLayerBtn").addEventListener("click", () => {
-      const target = getSelectedLayer();
-      if (!target) return;
-      const removedName = target.name;
-      state.layers = state.layers.filter((l) => l.id !== target.id);
-
-      if (state.layers.length === 0) {
-        const fresh = createPlaceholderLayer();
-        state.layers.push(fresh);
-        state.selectedId = fresh.id;
-        statusBar.textContent = `Deleted "${removedName}" — restored sample slot.`;
-      } else {
-        state.selectedId = state.layers[state.layers.length - 1].id;
-        statusBar.textContent = `Deleted "${removedName}".`;
-      }
-      renderMug();
-    });
-
-    document.getElementById("photoInput").addEventListener("change", (e) => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-
-      if (state.layers.length === 1 && state.layers[0].type === "placeholder") {
-        state.layers = [];
-      }
-
-      files.forEach((file, i) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            const id = nextLayerId++;
-            const offsetShift = (state.layers.length % 3) * 0.25 - 0.25;
-            state.layers.push({
-              id,
-              name: file.name.replace(/\.[^/.]+$/, "").slice(0, 14) || `Photo ${id}`,
-              type: "photo",
-              img,
-              text: "",
-              fontFamily: "Georgia, serif",
-              fontColor: state.defaultTextColor,
-              fontWeight: "700",
-              nx: Math.max(-0.7, Math.min(0.7, offsetShift)),
-              ny: 0,
-              scale: 1.0,
-              rotDeg: 0
-            });
-            state.selectedId = id;
-            mugGroup.rotation.y = 0;
-            renderMug();
-            if (i === files.length - 1) {
-              statusBar.textContent = `Added ${files.length} photo(s).`;
-            }
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
-      e.target.value = "";
-    });
-
-    document.getElementById("addTextBtn").addEventListener("click", () => {
-      const input = document.getElementById("textLayerInput");
-      const val = input.value.trim();
-      if (!val) {
-        statusBar.textContent = "Enter text first before clicking + Add Text.";
-        return;
-      }
-      const id = nextLayerId++;
-      state.layers.push({
-        id,
-        name: val.slice(0, 14),
-        type: "text",
-        img: null,
-        text: val,
-        fontFamily: "Georgia, serif",
-        fontColor: state.defaultTextColor,
-        fontWeight: "700",
-        nx: 0,
-        ny: 0.55,
-        scale: 1.0,
-        rotDeg: 0
-      });
-      state.selectedId = id;
-      input.value = "";
-      renderMug();
-      statusBar.textContent = `Added text "${val}".`;
-    });
-
-    document.querySelectorAll("#mugColorPills .pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#mugColorPills .pill").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.mugColorHex = btn.dataset.bg;
-        state.defaultTextColor = btn.dataset.defaultText;
-        state.mugColorName = btn.dataset.name;
-        ceramicBodyMat.color.set(state.mugColorHex);
-        renderMug();
-      });
-    });
-
-    const guideBtn = document.getElementById("guideBtn");
-    guideBtn.addEventListener("click", () => {
-      state.showGuide = !state.showGuide;
-      guideBtn.textContent = "Safe Zone Guide: " + (state.showGuide ? "ON" : "OFF");
-      guideBtn.classList.toggle("active", state.showGuide);
-      renderMug();
-    });
-
-    let autoRotate = true;
-    const spinToggleBtn = document.getElementById("spinToggleBtn");
-
-    spinToggleBtn.addEventListener("click", () => {
-      autoRotate = !autoRotate;
-      spinToggleBtn.textContent = "Auto-Rotate: " + (autoRotate ? "ON" : "OFF");
-    });
-
-    document.getElementById("frontViewBtn").addEventListener("click", () => {
-      autoRotate = false;
-      spinToggleBtn.textContent = "Auto-Rotate: OFF";
-      mugGroup.rotation.y = 0;
-    });
-
-    document.getElementById("orderBtn").addEventListener("click", () => {
-      const phone = "919999999999";
-      const summary = state.layers
-        .map((l, idx) => {
-          if (l.type === "text") {
-            return `#${idx + 1} Text "${l.text}" (${l.fontColor}, wt ${l.fontWeight}, ${Math.round(l.scale * 100)}%)`;
-          }
-          return `#${idx + 1} ${l.name} (${Math.round(l.scale * 100)}%, ${l.rotDeg}°)`;
-        })
-        .join(", ");
-      const msg = encodeURIComponent(
-        `Hi! I customized a 3D Mug (₹349) — Color: ${state.mugColorName} | Layers: ${summary}.`
-      );
-      window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
-    });
-
-    let isDragging = false;
-    let prevX = 0;
-    let prevY = 0;
-
-    container.addEventListener("pointerdown", (e) => {
-      if (isRecordingLoop) return;
-      isDragging = true;
-      prevX = e.clientX;
-      prevY = e.clientY;
-    });
-
-    window.addEventListener("pointerup", () => { isDragging = false; });
-
-    window.addEventListener("pointermove", (e) => {
-      if (!isDragging || isRecordingLoop) return;
-      const dx = e.clientX - prevX;
-      const dy = e.clientY - prevY;
-      prevX = e.clientX;
-      prevY = e.clientY;
-      mugGroup.rotation.y += dx * 0.012;
-      mugGroup.rotation.x = Math.max(-0.45, Math.min(0.45, mugGroup.rotation.x + dy * 0.008));
-    });
-
-    container.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      camera.position.z = Math.min(4.8, Math.max(1.9, camera.position.z + e.deltaY * 0.002));
-    }, { passive: false });
-
-    window.addEventListener("resize", () => {
-      camera.aspect = container.clientWidth / container.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
-    });
-
-    renderMug();
-
-    function animate() {
-      requestAnimationFrame(animate);
-      if (autoRotate && !isDragging && !isRecordingLoop) {
-        mugGroup.rotation.y += 0.007;
-      }
-      renderer.render(scene, camera);
-    }
-    animate();
-  </script>
-</body>
-</html>
+        document.
