@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Custom Photo Mug Studio — Handle Safe-Zone Preview</title>
+  <title>3D Custom Photo Mug Studio — Multi-Layer Design &amp; Transform</title>
   <style>
     :root {
       --bg: #0b0b0e;
@@ -27,15 +27,15 @@
     }
 
     .app {
-      max-width: 1160px;
+      max-width: 1220px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: 1.25fr 1fr;
+      grid-template-columns: 1.15fr 1.05fr;
       gap: 22px;
       align-items: start;
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 940px) {
       .app { grid-template-columns: 1fr; }
     }
 
@@ -54,6 +54,8 @@
       padding: 14px 18px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       font-size: 13px;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .brand-tag {
@@ -76,7 +78,7 @@
     #canvasWrap {
       position: relative;
       width: 100%;
-      height: 510px;
+      height: 500px;
       background: radial-gradient(circle at 50% 42%, #262234 0%, #0d0d12 82%);
       cursor: grab;
       user-select: none;
@@ -95,12 +97,12 @@
     }
 
     .stage-btn {
-      background: rgba(11, 11, 14, 0.82);
+      background: rgba(11, 11, 14, 0.84);
       color: var(--gold-bright);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 8px 12px;
-      font-size: 12px;
+      padding: 7px 12px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -119,18 +121,18 @@
     }
 
     .controls {
-      padding: 22px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
 
-    h1 { font-size: 21px; margin-top: 8px; }
+    h1 { font-size: 20px; margin-top: 6px; }
 
     .desc {
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.45;
       margin-top: 4px;
     }
 
@@ -142,7 +144,7 @@
     }
 
     .price {
-      font-size: 24px;
+      font-size: 23px;
       font-weight: 700;
       color: var(--gold);
     }
@@ -151,19 +153,19 @@
       display: block;
       font-size: 11px;
       text-transform: uppercase;
-      letter-spacing: 1px;
+      letter-spacing: 0.9px;
       color: var(--muted);
-      margin-bottom: 8px;
+      margin-bottom: 7px;
     }
 
     .upload-box {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       border: 1.5px dashed var(--gold);
-      border-radius: 14px;
-      padding: 16px;
+      border-radius: 13px;
+      padding: 12px;
       text-align: center;
       cursor: pointer;
       background: rgba(212, 175, 55, 0.06);
@@ -171,39 +173,62 @@
     }
 
     .upload-box:hover { background: rgba(212, 175, 55, 0.13); }
-    .upload-box strong { color: var(--gold-bright); font-size: 14px; }
-    .upload-box span { color: var(--muted); font-size: 12px; }
+    .upload-box strong { color: var(--gold-bright); font-size: 13px; }
+    .upload-box span { color: var(--muted); font-size: 11.5px; }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
 
     .text-input {
-      width: 100%;
-      padding: 11px 13px;
-      border-radius: 12px;
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 11px;
       border: 1px solid rgba(255, 255, 255, 0.15);
       background: rgba(255, 255, 255, 0.04);
       color: var(--text);
-      font-size: 13.5px;
+      font-size: 13px;
       outline: none;
     }
 
     .text-input:focus { border-color: var(--gold); }
 
+    .mini-btn {
+      padding: 9px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--gold-soft);
+      color: var(--gold-bright);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mini-btn.danger {
+      border-color: rgba(248, 113, 113, 0.4);
+      background: rgba(248, 113, 113, 0.12);
+      color: #fca5a5;
+    }
+
     .row-pills {
       display: flex;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
     .pill {
-      padding: 8px 12px;
+      padding: 7px 11px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: transparent;
       color: var(--text);
-      font-size: 12px;
+      font-size: 11.5px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
     }
 
     .pill.active {
@@ -214,22 +239,52 @@
     }
 
     .color-dot {
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       border: 1px solid rgba(0, 0, 0, 0.35);
       display: inline-block;
     }
 
+    .transform-box {
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(0, 0, 0, 0.22);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .slider-line {
+      display: grid;
+      grid-template-columns: 78px 1fr 48px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    input[type="range"] {
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    .slider-val {
+      text-align: right;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
     .cta {
       width: 100%;
-      padding: 14px;
+      padding: 13px;
       border: none;
       border-radius: 14px;
       background: linear-gradient(135deg, var(--gold-bright), #b6881d);
       color: #0b0b0e;
       font-weight: 700;
-      font-size: 14.5px;
+      font-size: 14px;
       cursor: pointer;
     }
 
@@ -246,7 +301,7 @@
     <div class="card">
       <div class="stage-top">
         <span class="brand-tag">CUSTOM GIFT STUDIO • 3D MUG</span>
-        <span class="pill-badge">HANDLE SAFE-ZONE ALIGNED</span>
+        <span class="pill-badge">MULTI-LAYER + HANDLE SAFE ZONE</span>
       </div>
 
       <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
@@ -259,17 +314,17 @@
 
       <div class="stage-bottom">
         <span>Unprinted blank margin kept around handle</span>
-        <span id="specLabel">325 ml Gloss Ceramic • Print Safe Zone</span>
+        <span id="layerCountLabel">Layers: 1</span>
       </div>
     </div>
 
-    <!-- Right: Photo Upload & Customization Controls -->
+    <!-- Right: Add Photos, Stickers, Text & Transform Controls -->
     <div class="card controls">
       <div>
         <span class="pill-badge">PERSONALIZED KEEPSAKE</span>
-        <h1>Custom Photo &amp; Message Mug</h1>
+        <h1>Custom Photo &amp; Design Mug</h1>
         <p class="desc">
-          Automatically leaves an unprinted blank margin around the handle where heat-press printing cannot reach.
+          Add multiple photos, text, or decorative badges, then move, scale, and rotate each layer inside the printable safe zone.
         </p>
         <div class="price-row">
           <span class="price">₹349</span>
@@ -278,36 +333,79 @@
       </div>
 
       <div>
-        <span class="label">1. Upload Your Photo</span>
+        <span class="label">1. Add Photo(s)</span>
         <label class="upload-box" for="photoInput">
-          <strong>+ Choose Photo (JPG / PNG / WebP)</strong>
-          <span>Preview updates immediately inside the safe print zone</span>
-          <input type="file" id="photoInput" accept="image/*" style="display:none;" />
+          <strong>+ Upload Photo(s) (JPG / PNG / WebP)</strong>
+          <span>Select one or multiple photos to place on the mug</span>
+          <input type="file" id="photoInput" accept="image/*" multiple style="display:none;" />
         </label>
       </div>
 
       <div>
-        <span class="label">2. Add Custom Name or Caption (Optional)</span>
-        <input
-          type="text"
-          id="captionInput"
-          class="text-input"
-          maxlength="34"
-          placeholder="e.g. Happy Birthday Ananya! ✨"
-        />
-      </div>
-
-      <div>
-        <span class="label">3. Photo Wrap Layout (Respects Handle Blank Zone)</span>
-        <div class="row-pills" id="layoutPills">
-          <button class="pill active" data-layout="dual">Front &amp; Back Photo</button>
-          <button class="pill" data-layout="wide">Wide Printable Area</button>
-          <button class="pill" data-layout="front">Front + Quote Back</button>
+        <span class="label">2. Add Decorative Design / Sticker</span>
+        <div class="row-pills" id="stickerPills">
+          <button class="pill" data-sticker="frame">+ Gold Frame</button>
+          <button class="pill" data-sticker="heart">+ Love Heart</button>
+          <button class="pill" data-sticker="sparkle">+ Starburst</button>
+          <button class="pill" data-sticker="ribbon">+ Gift Banner</button>
         </div>
       </div>
 
       <div>
-        <span class="label">4. Ceramic Base &amp; Handle Color</span>
+        <span class="label">3. Add Text Layer</span>
+        <div class="input-row">
+          <input
+            type="text"
+            id="textLayerInput"
+            class="text-input"
+            maxlength="36"
+            placeholder="Type name, date, or message..."
+          />
+          <button class="mini-btn" id="addTextBtn">+ Add Text</button>
+        </div>
+      </div>
+
+      <div>
+        <span class="label">4. Active Layer (Select to Move / Scale / Rotate)</span>
+        <div class="row-pills" id="layerList"></div>
+      </div>
+
+      <div class="transform-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong style="font-size:12.5px; color:var(--gold-bright);" id="activeLayerTitle">Selected: Layer 1</strong>
+          <div style="display:flex; gap:6px;">
+            <button class="mini-btn" id="resetLayerBtn">Reset</button>
+            <button class="mini-btn danger" id="deleteLayerBtn">Delete</button>
+          </div>
+        </div>
+
+        <div class="slider-line">
+          <span>Scale</span>
+          <input type="range" id="scaleSlider" min="25" max="180" value="100" />
+          <span class="slider-val" id="scaleVal">100%</span>
+        </div>
+
+        <div class="slider-line">
+          <span>Move X</span>
+          <input type="range" id="xSlider" min="-100" max="100" value="0" />
+          <span class="slider-val" id="xVal">0</span>
+        </div>
+
+        <div class="slider-line">
+          <span>Move Y</span>
+          <input type="range" id="ySlider" min="-100" max="100" value="0" />
+          <span class="slider-val" id="yVal">0</span>
+        </div>
+
+        <div class="slider-line">
+          <span>Rotate</span>
+          <input type="range" id="rotSlider" min="-45" max="45" value="0" />
+          <span class="slider-val" id="rotVal">0°</span>
+        </div>
+      </div>
+
+      <div>
+        <span class="label">5. Ceramic Base Color</span>
         <div class="row-pills" id="mugColorPills">
           <button class="pill active" data-bg="#f8f8f6" data-text="#1c1917" data-name="Classic White">
             <span class="color-dot" style="background:#f8f8f6;"></span>Classic White
@@ -324,7 +422,7 @@
         </div>
       </div>
 
-      <div class="status" id="statusBar">Blank unprinted zone aligned directly around the handle.</div>
+      <div class="status" id="statusBar">Select any layer and use sliders to move, scale, or rotate.</div>
 
       <button class="cta" id="orderBtn">Order Custom Mug on WhatsApp</button>
     </div>
@@ -365,7 +463,6 @@
 
     // Studio Lighting
     scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-
     const keyLight = new THREE.DirectionalLight(0xfff8eb, 1.85);
     keyLight.position.set(2.8, 4.2, 3.2);
     keyLight.castShadow = true;
@@ -384,21 +481,7 @@
     coaster.receiveShadow = true;
     scene.add(coaster);
 
-    // Mug State
-    const state = {
-      uploadedImg: null,
-      fileName: "Sample Photo",
-      caption: "",
-      layout: "dual", // 'dual' | 'wide' | 'front'
-      mugColorHex: "#f8f8f6",
-      textColorHex: "#1c1917",
-      mugColorName: "Classic White",
-      showGuide: false
-    };
-
-    // Print Canvas (2048 x 860)
-    // With rotateY(+Math.PI / 2), X = 0 and X = 2048 meet directly at the handle (+X)!
-    // X = 512 (W * 0.25) faces Back (-Z), X = 1536 (W * 0.75) faces Front (+Z) when handle is on the right.
+    // Print Canvas (2048 x 860) — seam aligned at handle (+X) via rotateY(+Math.PI / 2)
     const printCanvas = document.createElement("canvas");
     printCanvas.width = 2048;
     printCanvas.height = 860;
@@ -415,7 +498,7 @@
     });
 
     const ceramicBodyMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(state.mugColorHex),
+      color: new THREE.Color("#f8f8f6"),
       roughness: 0.18,
       metalness: 0.04
     });
@@ -430,7 +513,6 @@
     const wallThickness = 0.036;
 
     const outerWallGeo = new THREE.CylinderGeometry(mugRadius, mugRadius, mugHeight, 72, 1, true);
-    // Rotate +90 deg around Y so the UV seam (X=0 & X=2048) sits directly under the handle (+X)
     outerWallGeo.rotateY(Math.PI / 2);
     const outerWall = new THREE.Mesh(outerWallGeo, outerPrintMat);
     outerWall.position.y = mugHeight / 2;
@@ -477,7 +559,7 @@
     outerBottom.position.y = 0.03;
     mugGroup.add(outerBottom);
 
-    // Sculpted C-Shaped Mug Handle on the Right Side (+X)
+    // Handle on Right Side (+X)
     const handleCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(mugRadius - 0.02, 0.84, 0),
       new THREE.Vector3(mugRadius + 0.24, 0.86, 0),
@@ -485,58 +567,146 @@
       new THREE.Vector3(mugRadius + 0.24, 0.18, 0),
       new THREE.Vector3(mugRadius - 0.02, 0.20, 0)
     ]);
-    const handleGeo = new THREE.TubeGeometry(handleCurve, 44, 0.048, 20, false);
-    const handleMesh = new THREE.Mesh(handleGeo, ceramicBodyMat);
+    const handleMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(handleCurve, 44, 0.048, 20, false),
+      ceramicBodyMat
+    );
     handleMesh.castShadow = true;
     mugGroup.add(handleMesh);
 
-    function drawPhotoSlot(ctx, img, x, y, w, h, radius = 26) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, radius);
-      ctx.clip();
-
-      if (img) {
-        const imgRatio = img.width / img.height;
-        const boxRatio = w / h;
-        let drawW, drawH, offsetX, offsetY;
-        if (imgRatio > boxRatio) {
-          drawH = h;
-          drawW = h * imgRatio;
-          offsetX = x - (drawW - w) / 2;
-          offsetY = y;
-        } else {
-          drawW = w;
-          drawH = w / imgRatio;
-          offsetX = x;
-          offsetY = y - (drawH - h) / 2;
+    // Multi-Layer State
+    // nx: -1..1 across printable safe width; ny: -1..1 vertically across mug height
+    let nextLayerId = 1;
+    const state = {
+      layers: [
+        {
+          id: nextLayerId++,
+          name: "Sample Photo",
+          type: "placeholder", // 'placeholder' | 'photo' | 'text' | 'sticker'
+          img: null,
+          text: "",
+          sticker: "",
+          nx: 0.25, // slightly right of center (front-facing side)
+          ny: 0,
+          scale: 1.0,
+          rotDeg: 0
         }
-        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
-      } else {
-        const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+      ],
+      selectedId: 1,
+      mugColorHex: "#f8f8f6",
+      textColorHex: "#1c1917",
+      mugColorName: "Classic White",
+      showGuide: false
+    };
+
+    function getSelectedLayer() {
+      return state.layers.find((l) => l.id === state.selectedId) || state.layers[0] || null;
+    }
+
+    function drawLayerItem(ctx, layer, safeLeft, safeWidth, H) {
+      const safeCenterX = safeLeft + safeWidth * 0.5;
+      const safeCenterY = H * 0.5;
+      const maxSpanX = safeWidth * 0.42;
+      const maxSpanY = H * 0.34;
+
+      const cx = safeCenterX + layer.nx * maxSpanX;
+      const cy = safeCenterY + layer.ny * maxSpanY;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((layer.rotDeg * Math.PI) / 180);
+      ctx.scale(layer.scale, layer.scale);
+
+      if (layer.type === "placeholder") {
+        const w = 440;
+        const h = 480;
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -h / 2, w, h, 24);
+        ctx.clip();
+
+        const grad = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
         grad.addColorStop(0, "#d4af37");
         grad.addColorStop(0.5, "#f3dc8b");
         grad.addColorStop(1, "#b5851b");
         ctx.fillStyle = grad;
-        ctx.fillRect(x, y, w, h);
+        ctx.fillRect(-w / 2, -h / 2, w, h);
 
         ctx.fillStyle = "#18151c";
-        ctx.font = "bold 40px sans-serif";
+        ctx.font = "bold 36px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("YOUR PHOTO HERE", x + w / 2, y + h / 2 - 10);
-        ctx.font = "25px sans-serif";
-        ctx.fillText("Safe clear of handle area", x + w / 2, y + h / 2 + 34);
+        ctx.fillText("YOUR PHOTO", 0, -10);
+        ctx.font = "22px sans-serif";
+        ctx.fillText("Move & scale freely", 0, 30);
+      } else if (layer.type === "photo" && layer.img) {
+        const baseW = 460;
+        const ratio = layer.img.height / layer.img.width;
+        const w = baseW;
+        const h = Math.min(620, Math.max(240, baseW * ratio));
+
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -h / 2, w, h, 22);
+        ctx.clip();
+        ctx.drawImage(layer.img, -w / 2, -h / 2, w, h);
+      } else if (layer.type === "text") {
+        ctx.fillStyle = state.textColorHex;
+        ctx.font = "bold 48px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(layer.text, 0, 0);
+      } else if (layer.type === "sticker") {
+        if (layer.sticker === "frame") {
+          ctx.strokeStyle = "#d4af37";
+          ctx.lineWidth = 10;
+          ctx.strokeRect(-250, -270, 500, 540);
+        } else if (layer.sticker === "heart") {
+          ctx.fillStyle = "#e11d48";
+          ctx.beginPath();
+          ctx.moveTo(0, 55);
+          ctx.bezierCurveTo(-90, -20, -110, -110, -45, -110);
+          ctx.bezierCurveTo(-15, -110, 0, -82, 0, -68);
+          ctx.bezierCurveTo(0, -82, 15, -110, 45, -110);
+          ctx.bezierCurveTo(110, -110, 90, -20, 0, 55);
+          ctx.fill();
+        } else if (layer.sticker === "sparkle") {
+          ctx.fillStyle = "#f2d26b";
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const r = i % 2 === 0 ? 95 : 32;
+            const a = (i * Math.PI) / 4;
+            if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+            else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          }
+          ctx.closePath();
+          ctx.fill();
+        } else if (layer.sticker === "ribbon") {
+          ctx.fillStyle = "#d4af37";
+          ctx.beginPath();
+          ctx.roundRect(-230, -42, 460, 84, 16);
+          ctx.fill();
+          ctx.fillStyle = "#141218";
+          ctx.font = "bold 30px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("SPECIAL GIFT", 0, 2);
+        }
+      }
+
+      // Highlight selected layer border when Safe Zone Guide is ON
+      if (state.showGuide && layer.id === state.selectedId) {
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 4;
+        ctx.setLineDash([10, 8]);
+        ctx.strokeRect(-220, -220, 440, 440);
       }
 
       ctx.restore();
     }
 
-    function renderMugTexture() {
+    function renderMug() {
       const W = printCanvas.width;
       const H = printCanvas.height;
 
-      // 1. Fill entire mug wrap with solid ceramic base color first
-      // Left edge (0..310) and Right edge (1738..2048) meet at the handle -> unprinted blank margin!
+      // Blank ceramic base around handle
       pCtx.fillStyle = state.mugColorHex;
       pCtx.fillRect(0, 0, W, H);
 
@@ -549,96 +719,216 @@
         pCtx.strokeStyle = "#ef4444";
         pCtx.lineWidth = 6;
         pCtx.setLineDash([18, 12]);
-        pCtx.strokeRect(safeLeft, 30, safeWidth, H - 60);
+        pCtx.strokeRect(safeLeft, 28, safeWidth, H - 56);
         pCtx.restore();
       }
 
-      const hasCaption = state.caption.trim().length > 0;
-      const photoTop = 75;
-      const photoHeight = hasCaption ? H - 225 : H - 150;
-
-      // Front center is W * 0.75 (right side of canvas), Back center is W * 0.25 (left side of canvas)
-      if (state.layout === "wide") {
-        drawPhotoSlot(pCtx, state.uploadedImg, safeLeft + 24, photoTop, safeWidth - 48, photoHeight, 24);
-        if (hasCaption) {
-          drawCaptionBanner(W * 0.75, H - 78);
-          drawCaptionBanner(W * 0.25, H - 78);
-        }
-      } else if (state.layout === "dual") {
-        const slotW = 580;
-        const backX = safeLeft + 55;
-        const frontX = safeRight - 55 - slotW;
-        drawPhotoSlot(pCtx, state.uploadedImg, frontX, photoTop, slotW, photoHeight);
-        drawPhotoSlot(pCtx, state.uploadedImg, backX, photoTop, slotW, photoHeight);
-        if (hasCaption) {
-          drawCaptionBanner(frontX + slotW / 2, H - 78);
-          drawCaptionBanner(backX + slotW / 2, H - 78);
-        }
-      } else {
-        // Front photo (W * 0.75 side) + Back dedication message (W * 0.25 side)
-        const slotW = 600;
-        const frontX = safeRight - 50 - slotW;
-        drawPhotoSlot(pCtx, state.uploadedImg, frontX, photoTop, slotW, photoHeight);
-        if (hasCaption) {
-          drawCaptionBanner(frontX + slotW / 2, H - 78);
-        }
-
-        const backCenterX = safeLeft + 340;
-        pCtx.fillStyle = state.textColorHex;
-        pCtx.font = "bold 48px Georgia, serif";
-        pCtx.textAlign = "center";
-        pCtx.fillText(
-          hasCaption ? state.caption.trim() : "Crafted With Love ✨",
-          backCenterX,
-          H / 2 + 16
-        );
-      }
+      state.layers.forEach((layer) => {
+        drawLayerItem(pCtx, layer, safeLeft, safeWidth, H);
+      });
 
       wrapTexture.needsUpdate = true;
+      syncUI();
     }
 
-    function drawCaptionBanner(centerX, yPos) {
-      pCtx.fillStyle = state.textColorHex;
-      pCtx.font = "bold 42px Georgia, serif";
-      pCtx.textAlign = "center";
-      pCtx.fillText(state.caption.trim(), centerX, yPos);
-    }
+    // UI Elements
+    const layerListEl = document.getElementById("layerList");
+    const layerCountLabel = document.getElementById("layerCountLabel");
+    const activeLayerTitle = document.getElementById("activeLayerTitle");
+    const scaleSlider = document.getElementById("scaleSlider");
+    const xSlider = document.getElementById("xSlider");
+    const ySlider = document.getElementById("ySlider");
+    const rotSlider = document.getElementById("rotSlider");
+    const scaleVal = document.getElementById("scaleVal");
+    const xVal = document.getElementById("xVal");
+    const yVal = document.getElementById("yVal");
+    const rotVal = document.getElementById("rotVal");
 
-    renderMugTexture();
+    function syncUI() {
+      layerCountLabel.textContent = `Layers: ${state.layers.length}`;
+      layerListEl.innerHTML = "";
 
-    // Photo Upload
-    document.getElementById("photoInput").addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          state.uploadedImg = img;
-          state.fileName = file.name;
-          renderMugTexture();
-          mugGroup.rotation.y = 0;
-          statusBar.textContent = `Loaded "${file.name}" — unprinted blank zone kept near handle.`;
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-
-    // Live Caption
-    document.getElementById("captionInput").addEventListener("input", (e) => {
-      state.caption = e.target.value;
-      renderMugTexture();
-    });
-
-    // Layout Switcher
-    document.querySelectorAll("#layoutPills .pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#layoutPills .pill").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.layout = btn.dataset.layout;
-        renderMugTexture();
+      state.layers.forEach((l, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "pill" + (l.id === state.selectedId ? " active" : "");
+        btn.textContent = `${idx + 1}. ${l.name}`;
+        btn.addEventListener("click", () => {
+          state.selectedId = l.id;
+          renderMug();
+        });
+        layerListEl.appendChild(btn);
       });
+
+      const active = getSelectedLayer();
+      if (!active) {
+        activeLayerTitle.textContent = "No active layer";
+        return;
+      }
+
+      activeLayerTitle.textContent = `Selected: ${active.name}`;
+      const pct = Math.round(active.scale * 100);
+      const xPos = Math.round(active.nx * 100);
+      const yPos = Math.round(active.ny * 100);
+
+      scaleSlider.value = pct;
+      xSlider.value = xPos;
+      ySlider.value = yPos;
+      rotSlider.value = active.rotDeg;
+
+      scaleVal.textContent = `${pct}%`;
+      xVal.textContent = `${xPos}`;
+      yVal.textContent = `${yPos}`;
+      rotVal.textContent = `${active.rotDeg}°`;
+    }
+
+    // Transform Sliders
+    scaleSlider.addEventListener("input", () => {
+      const active = getSelectedLayer();
+      if (!active) return;
+      active.scale = parseInt(scaleSlider.value, 10) / 100;
+      renderMug();
+    });
+
+    xSlider.addEventListener("input", () => {
+      const active = getSelectedLayer();
+      if (!active) return;
+      active.nx = parseInt(xSlider.value, 10) / 100;
+      renderMug();
+    });
+
+    ySlider.addEventListener("input", () => {
+      const active = getSelectedLayer();
+      if (!active) return;
+      active.ny = parseInt(ySlider.value, 10) / 100;
+      renderMug();
+    });
+
+    rotSlider.addEventListener("input", () => {
+      const active = getSelectedLayer();
+      if (!active) return;
+      active.rotDeg = parseInt(rotSlider.value, 10);
+      renderMug();
+    });
+
+    document.getElementById("resetLayerBtn").addEventListener("click", () => {
+      const active = getSelectedLayer();
+      if (!active) return;
+      active.nx = 0;
+      active.ny = 0;
+      active.scale = 1.0;
+      active.rotDeg = 0;
+      renderMug();
+      statusBar.textContent = `Reset position, scale, and rotation for "${active.name}".`;
+    });
+
+    document.getElementById("deleteLayerBtn").addEventListener("click", () => {
+      if (state.layers.length <= 1) {
+        statusBar.textContent = "Keep at least one layer on the mug.";
+        return;
+      }
+      state.layers = state.layers.filter((l) => l.id !== state.selectedId);
+      state.selectedId = state.layers[state.layers.length - 1].id;
+      renderMug();
+      statusBar.textContent = "Removed selected layer.";
+    });
+
+    // Upload Single or Multiple Photos
+    document.getElementById("photoInput").addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      // Remove initial sample placeholder once real photo is uploaded
+      if (state.layers.length === 1 && state.layers[0].type === "placeholder") {
+        state.layers = [];
+      }
+
+      files.forEach((file, i) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const id = nextLayerId++;
+            const offsetShift = (state.layers.length % 3) * 0.25 - 0.25;
+            state.layers.push({
+              id,
+              name: file.name.replace(/\.[^/.]+$/, "").slice(0, 14) || `Photo ${id}`,
+              type: "photo",
+              img,
+              text: "",
+              sticker: "",
+              nx: Math.max(-0.7, Math.min(0.7, offsetShift)),
+              ny: 0,
+              scale: 1.0,
+              rotDeg: 0
+            });
+            state.selectedId = id;
+            mugGroup.rotation.y = 0;
+            renderMug();
+            if (i === files.length - 1) {
+              statusBar.textContent = `Added ${files.length} photo(s) — use sliders to move & resize.`;
+            }
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+      e.target.value = "";
+    });
+
+    // Add Decorative Stickers / Designs
+    document.querySelectorAll("#stickerPills .pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const kind = btn.dataset.sticker;
+        const labels = {
+          frame: "Gold Frame",
+          heart: "Love Heart",
+          sparkle: "Starburst",
+          ribbon: "Gift Banner"
+        };
+        const id = nextLayerId++;
+        state.layers.push({
+          id,
+          name: labels[kind] || "Design",
+          type: "sticker",
+          img: null,
+          text: "",
+          sticker: kind,
+          nx: 0,
+          ny: 0,
+          scale: 1.0,
+          rotDeg: 0
+        });
+        state.selectedId = id;
+        renderMug();
+        statusBar.textContent = `Added "${labels[kind]}" design — move & scale as desired.`;
+      });
+    });
+
+    // Add Text Layer
+    document.getElementById("addTextBtn").addEventListener("click", () => {
+      const input = document.getElementById("textLayerInput");
+      const val = input.value.trim();
+      if (!val) {
+        statusBar.textContent = "Enter text first before clicking + Add Text.";
+        return;
+      }
+      const id = nextLayerId++;
+      state.layers.push({
+        id,
+        name: val.slice(0, 14),
+        type: "text",
+        img: null,
+        text: val,
+        sticker: "",
+        nx: 0,
+        ny: 0.55,
+        scale: 1.0,
+        rotDeg: 0
+      });
+      state.selectedId = id;
+      input.value = "";
+      renderMug();
+      statusBar.textContent = `Added text layer "${val}".`;
     });
 
     // Mug Color Switcher
@@ -650,7 +940,7 @@
         state.textColorHex = btn.dataset.text;
         state.mugColorName = btn.dataset.name;
         ceramicBodyMat.color.set(state.mugColorHex);
-        renderMugTexture();
+        renderMug();
       });
     });
 
@@ -660,7 +950,7 @@
       state.showGuide = !state.showGuide;
       guideBtn.textContent = "Safe Zone Guide: " + (state.showGuide ? "ON" : "OFF");
       guideBtn.classList.toggle("active", state.showGuide);
-      renderMugTexture();
+      renderMug();
     });
 
     // Stage Controls
@@ -681,14 +971,14 @@
     // WhatsApp Order
     document.getElementById("orderBtn").addEventListener("click", () => {
       const phone = "919999999999";
-      const captionNote = state.caption.trim() ? ` | Caption: "${state.caption.trim()}"` : "";
+      const summary = state.layers.map((l) => `${l.name} (${Math.round(l.scale * 100)}%)`).join(", ");
       const msg = encodeURIComponent(
-        `Hi! I want to order a Custom 3D Photo Mug (₹349) — Color: ${state.mugColorName}, Layout: ${state.layout}${captionNote}. I will share my photo here.`
+        `Hi! I customized a 3D Mug (₹349) — Color: ${state.mugColorName} | Layers: ${summary}. Ready to share photos.`
       );
       window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
     });
 
-    // Drag & Zoom
+    // Drag to Rotate & Scroll to Zoom
     let isDragging = false;
     let prevX = 0;
     let prevY = 0;
@@ -721,6 +1011,8 @@
       camera.updateProjectionMatrix();
       renderer.setSize(container.clientWidth, container.clientHeight);
     });
+
+    renderMug();
 
     function animate() {
       requestAnimationFrame(animate);
