@@ -3,758 +3,527 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RUDRA — Virtual Try-On Atelier</title>
+  <title>3D & WebAR Garment Studio — Base Mesh + Dynamic Fabric Swapper</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
   <style>
     :root {
-      --bg: #09090b;
-      --surface: #121216;
-      --surface-elevated: #19191f;
-      --border: rgba(212, 175, 55, 0.22);
-      --border-subtle: rgba(255, 255, 255, 0.08);
+      --bg: #0b0b0e;
+      --card: rgba(255, 255, 255, 0.04);
+      --border: rgba(212, 175, 55, 0.25);
       --gold: #d4af37;
       --gold-soft: rgba(212, 175, 55, 0.14);
       --text: #f5f5f7;
       --muted: #9ca3af;
-      --danger: #ef4444;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      background: radial-gradient(circle at top center, #181510 0%, var(--bg) 45%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #17151f 0%, var(--bg) 65%);
       color: var(--text);
       min-height: 100vh;
-      padding-bottom: 60px;
-    }
-
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: rgba(9, 9, 11, 0.85);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border-subtle);
-      padding: 18px 24px;
-    }
-
-    .header-inner {
-      max-width: 1200px;
-      margin: 0 auto;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-mark {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      border: 1px solid var(--gold);
-      background: var(--gold-soft);
-      color: var(--gold);
-      display: grid;
-      place-items: center;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-    }
-
-    .brand h1 {
-      font-size: 1.35rem;
-      letter-spacing: 0.22em;
-      font-weight: 600;
-      color: var(--gold);
-    }
-
-    .brand-sub {
-      font-size: 0.78rem;
-      color: var(--muted);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-
-    .filter-bar {
-      max-width: 1200px;
-      margin: 24px auto 20px;
-      padding: 0 24px;
-      display: flex;
-      gap: 10px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .filter-bar::-webkit-scrollbar { display: none; }
-
-    .chip {
-      background: var(--surface);
-      border: 1px solid var(--border-subtle);
-      color: var(--muted);
-      padding: 9px 18px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      cursor: pointer;
-      white-space: nowrap;
-      text-transform: capitalize;
-      transition: all 0.2s ease;
-    }
-
-    .chip:hover {
-      border-color: var(--gold);
-      color: var(--text);
-    }
-
-    .chip.active {
-      background: var(--gold);
-      border-color: var(--gold);
-      color: #09090b;
-      font-weight: 600;
+      padding: 20px;
     }
 
     .container {
-      max-width: 1200px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 0 24px;
-    }
-
-    .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-      gap: 22px;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 24px;
+      align-items: start;
     }
 
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 16px;
+    @media (max-width: 860px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .viewer-card, .controls-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      backdrop-filter: blur(16px);
       overflow: hidden;
+    }
+
+    .viewer-header {
       display: flex;
-      flex-direction: column;
-      transition: transform 0.25s ease, border-color 0.25s ease;
-    }
-
-    .card:hover {
-      transform: translateY(-4px);
-      border-color: var(--border);
-    }
-
-    .card-img-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 3 / 4;
-      background: #1a1a20;
-      overflow: hidden;
-    }
-
-    .card-img-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 13px;
+      color: var(--muted);
     }
 
     .badge {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      background: rgba(9, 9, 11, 0.78);
-      backdrop-filter: blur(8px);
-      border: 1px solid var(--border);
+      background: var(--gold-soft);
       color: var(--gold);
-      font-size: 0.72rem;
+      border: 1px solid var(--border);
       padding: 4px 10px;
       border-radius: 999px;
-      text-transform: capitalize;
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: 0.5px;
     }
 
-    .card-body {
-      padding: 16px;
-      flex: 1;
+    model-viewer {
+      width: 100%;
+      height: 500px;
+      background: radial-gradient(circle at center, #1d1b26 0%, #0d0d11 85%);
+      --poster-color: transparent;
+    }
+
+    .ar-btn {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      background: linear-gradient(135deg, #e5c158, #b88a1e);
+      color: #0b0b0e;
+      border: none;
+      border-radius: 999px;
+      padding: 11px 18px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(212, 175, 55, 0.35);
+    }
+
+    .viewer-footer {
+      padding: 12px 18px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .controls-card {
+      padding: 24px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
+      gap: 20px;
     }
 
-    .card-title {
-      font-size: 1rem;
-      font-weight: 500;
-      line-height: 1.35;
-      color: var(--text);
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
     }
 
-    .card-price {
-      font-size: 0.92rem;
-      color: var(--gold);
-      margin-top: 4px;
-      font-weight: 600;
-    }
-
-    .btn {
-      width: 100%;
-      padding: 11px 16px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      border: none;
-      transition: all 0.2s ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      text-decoration: none;
-    }
-
-    .btn-gold {
-      background: linear-gradient(135deg, #e5c358 0%, #c59b27 100%);
-      color: #09090b;
-    }
-
-    .btn-gold:hover:not(:disabled) {
-      filter: brightness(1.06);
-    }
-
-    .btn-gold:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-
-    .btn-outline {
-      background: var(--surface-elevated);
-      border: 1px solid var(--border-subtle);
-      color: var(--text);
-    }
-
-    .btn-outline:hover {
-      border-color: var(--gold);
-    }
-
-    .state-box {
-      text-align: center;
-      padding: 70px 20px;
-      background: var(--surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 16px;
+    .subtitle {
+      font-size: 13px;
       color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.5;
     }
 
-    .spinner {
-      width: 34px;
-      height: 34px;
-      border: 3px solid var(--border-subtle);
-      border-top-color: var(--gold);
-      border-radius: 50%;
-      animation: spin 0.85s linear infinite;
-      margin: 0 auto 14px;
-    }
-
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.86);
-      backdrop-filter: blur(8px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 50;
-    }
-
-    .modal-backdrop.open { display: flex; }
-
-    .modal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      width: 100%;
-      max-width: 860px;
-      max-height: 92vh;
-      overflow-y: auto;
-      padding: 24px;
-      position: relative;
-    }
-
-    .modal-header {
+    .price-row {
       display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
+      align-items: baseline;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-top: 8px;
     }
 
-    .modal-title {
-      font-size: 1.2rem;
+    .price {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .section-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .swatch-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.1);
       color: var(--text);
-    }
-
-    .modal-sub {
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-
-    .close-btn {
-      background: var(--surface-elevated);
-      border: 1px solid var(--border-subtle);
-      color: var(--muted);
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
+      padding: 10px 12px;
+      border-radius: 12px;
       cursor: pointer;
-      font-size: 1rem;
+      text-align: left;
+      transition: all 0.2s ease;
+    }
+
+    .swatch-btn:hover, .swatch-btn.active {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .swatch-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.3);
       flex-shrink: 0;
     }
 
-    .close-btn:hover { color: var(--text); border-color: var(--gold); }
-
-    .stage-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
+    .swatch-info strong {
+      display: block;
+      font-size: 13px;
     }
 
-    @media (max-width: 680px) {
-      .stage-grid { grid-template-columns: 1fr; }
-    }
-
-    .panel {
-      background: #0c0c0f;
-      border: 1px dashed rgba(212, 175, 55, 0.35);
-      border-radius: 14px;
-      min-height: 350px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      position: relative;
-    }
-
-    .panel img {
-      max-width: 100%;
-      max-height: 360px;
-      border-radius: 10px;
-      object-fit: contain;
-    }
-
-    .panel-label {
-      margin-top: 10px;
-      font-size: 0.78rem;
+    .swatch-info span {
+      font-size: 11px;
       color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
     }
 
-    .upload-zone {
-      cursor: pointer;
-      padding: 20px;
-      width: 100%;
-    }
-
-    .upload-icon {
-      font-size: 2rem;
-      color: var(--gold);
-      margin-bottom: 8px;
-    }
-
-    .status-bar {
-      margin: 16px 0 12px;
+    .upload-box {
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 14px;
       text-align: center;
-      font-size: 0.9rem;
-      min-height: 22px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      background: rgba(212, 175, 55, 0.03);
+    }
+
+    .upload-box:hover {
+      border-color: var(--gold);
+      color: var(--text);
+    }
+
+    .material-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .pill-btn.active {
+      background: var(--gold);
+      color: #0b0b0e;
+      border-color: var(--gold);
+      font-weight: 600;
+    }
+
+    .cta-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #e5c158, #b88a1e);
+      color: #0b0b0e;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .status-note {
+      font-size: 12px;
       color: var(--gold);
-    }
-
-    .action-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 10px;
-    }
-
-    @media (max-width: 500px) {
-      .action-row { grid-template-columns: 1fr; }
+      min-height: 18px;
     }
   </style>
 </head>
 <body>
 
-<header>
-  <div class="header-inner">
-    <div class="brand">
-      <div class="brand-mark">R</div>
+  <div class="container">
+    <!-- Left: Interactive 3D + WebAR Viewport -->
+    <div class="viewer-card">
+      <div class="viewer-header">
+        <span>360° Interactive Drape Preview</span>
+        <span class="badge">1 BASE MESH • LIVE TEXTURE SWAP</span>
+      </div>
+
+      <!--
+        Replace `src` with your own draped Kurta / Saree / Lehenga .glb URL.
+        Using Google's public sample .glb below so this file works out-of-the-box.
+      -->
+      <model-viewer
+        id="garmentViewer"
+        src="https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+        ar
+        ar-modes="webxr scene-viewer quick-look"
+        camera-controls
+        touch-action="pan-y"
+        auto-rotate
+        rotation-per-second="18deg"
+        shadow-intensity="1"
+        exposure="1.05"
+        alt="3D Garment Preview">
+        <button slot="ar-button" class="ar-btn">View in Your Space (AR)</button>
+      </model-viewer>
+
+      <div class="viewer-footer">
+        <span>Drag to rotate • Pinch/Scroll to zoom zari</span>
+        <span id="activeSlotLabel">Target Material: Slot 0</span>
+      </div>
+    </div>
+
+    <!-- Right: Catalog Swatches & Custom Fabric Tester -->
+    <div class="controls-card">
       <div>
-        <h1>RUDRA</h1>
-        <div class="brand-sub">Virtual Try-On Studio</div>
+        <span class="badge">ETHNIC COLLECTION</span>
+        <h1 id="skuTitle" style="margin-top:10px;">Kanchipuram Crimson Zari Weave</h1>
+        <p class="subtitle">
+          Single base 3D silhouette dynamically wrapped with flat 2D fabric patterns—zero extra 3D modeling per SKU.
+        </p>
+        <div class="price-row">
+          <span class="price" id="skuPrice">₹2,499</span>
+          <span style="font-size:12px; color:var(--muted);">Incl. Blouse Piece • Free Shipping</span>
+        </div>
       </div>
-    </div>
-    <div style="font-size:0.82rem; color:var(--muted);" id="itemCount">Loading collection...</div>
-  </div>
-</header>
 
-<div class="filter-bar" id="filterBar"></div>
-
-<main class="container">
-  <div id="catalogContainer">
-    <div class="state-box">
-      <div class="spinner"></div>
-      <p>Loading RUDRA catalog from studio...</p>
-    </div>
-  </div>
-</main>
-
-<!-- Virtual Try-On Modal -->
-<div class="modal-backdrop" id="tryOnModal">
-  <div class="modal">
-    <div class="modal-header">
       <div>
-        <h2 class="modal-title" id="modalTitle">Virtual Try-On</h2>
-        <p class="modal-sub">Upload a clear front-facing photo. Processed securely in memory—never saved.</p>
-      </div>
-      <button class="close-btn" onclick="closeModal()">✕</button>
-    </div>
-
-    <div class="stage-grid">
-      <div class="panel">
-        <img id="garmentImg" alt="Selected RUDRA Garment" />
-        <div class="panel-label" id="garmentCatLabel">Selected Garment</div>
+        <span class="section-label">1. Select Fabric Variant (Instant Texture Swap)</span>
+        <div class="swatch-grid" id="swatchGrid"></div>
       </div>
 
-      <div class="panel">
-        <img id="resultImg" style="display:none;" alt="Virtual Try-On Preview" />
+      <div>
+        <span class="section-label">2. Fabric Finish (PBR Roughness)</span>
+        <div class="material-row" id="finishRow">
+          <button class="pill-btn active" data-roughness="0.32" data-metal="0.18">Banarasi Silk Sheen</button>
+          <button class="pill-btn" data-roughness="0.85" data-metal="0.0">Handloom Cotton Matte</button>
+          <button class="pill-btn" data-roughness="0.18" data-metal="0.45">Heavy Zari Brocade</button>
+        </div>
+      </div>
 
-        <label class="upload-zone" id="uploadBox" for="customerFile">
-          <div class="upload-icon">＋</div>
-          <div style="font-weight:600; margin-bottom:6px;">Upload Your Photo</div>
-          <div style="font-size:0.8rem; color:var(--muted);">
-            Best results: good lighting, front-facing, half or full body
-          </div>
+      <div>
+        <span class="section-label">3. Test Any Flat Fabric Photo (2D → 3D)</span>
+        <label class="upload-box" for="fabricUpload">
+          Click to upload any flat saree/kurta fabric JPG or PNG
+          <input type="file" id="fabricUpload" accept="image/*" style="display:none;" />
         </label>
-        <input type="file" id="customerFile" accept="image/*" style="display:none;" />
-
-        <div id="changePhotoWrap" style="display:none; margin-top:10px;">
-          <label for="customerFile" style="font-size:0.8rem; color:var(--gold); cursor:pointer; text-decoration:underline;">
-            Change Photo
-          </label>
-        </div>
       </div>
-    </div>
 
-    <div class="status-bar" id="statusBar"></div>
+      <div>
+        <span class="section-label">4. Material Slot (For Multi-Part Saree/Lehenga GLBs)</span>
+        <div class="material-row" id="materialSlots"></div>
+      </div>
 
-    <button class="btn btn-gold" id="generateBtn" onclick="generateTryOn()" disabled>
-      Generate Virtual Try-On
-    </button>
+      <div class="status-note" id="statusNote">Loading 3D mesh...</div>
 
-    <div class="action-row" id="postActions" style="display:none;">
-      <a id="downloadBtn" class="btn btn-outline" download="RUDRA-Virtual-TryOn.png">
-        Download Preview
-      </a>
-      <a id="whatsappBtn" class="btn btn-outline" target="_blank" rel="noopener">
-        Enquire on WhatsApp
-      </a>
+      <button class="cta-btn" id="whatsappBtn">Order This Variant on WhatsApp</button>
     </div>
   </div>
-</div>
 
-<script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyn6LcAAO1Q4fui4NlMb24Wb-1c98TtWDkSq7UCmHEdr2n_NUXYY0IFIvjCQUT0lNa-ag/exec";
-  const WHATSAPP_NUMBER = ""; // Optional: e.g. "919876543210"
+  <script>
+    const viewer = document.getElementById("garmentViewer");
+    const swatchGrid = document.getElementById("swatchGrid");
+    const materialSlotsEl = document.getElementById("materialSlots");
+    const statusNote = document.getElementById("statusNote");
+    const skuTitle = document.getElementById("skuTitle");
+    const skuPrice = document.getElementById("skuPrice");
+    const activeSlotLabel = document.getElementById("activeSlotLabel");
 
-  let allProducts = [];
-  let activeCategory = "all";
-  let selectedProduct = null;
-  let personBase64 = null;
+    let activeMaterialIndex = 0;
+    let selectedVariantName = "Kanchipuram Crimson Zari Weave";
+    let selectedVariantPrice = "₹2,499";
 
-  function applyCatalogData(data) {
-    const container = document.getElementById("catalogContainer");
-    if (!data || !data.success) {
-      const msg = (data && data.error) ? data.error : "Unable to fetch catalog.";
-      container.innerHTML = `
-        <div class="state-box">
-          <p style="color:var(--danger); margin-bottom:8px;">Could not load catalog</p>
-          <p style="font-size:0.85rem;">${msg}</p>
-          <button class="btn btn-outline" style="max-width:180px; margin:16px auto 0;" onclick="loadCatalog()">Retry</button>
-        </div>
-      `;
-      return;
-    }
+    // Pre-configured fabric variants generated via procedural canvas patterns
+    // (In production, replace `patternBuilder` with direct URLs to flat fabric JPGs)
+    const VARIANTS = [
+      {
+        name: "Kanchipuram Crimson Zari",
+        sub: "Royal Maroon & Gold Butta",
+        price: "₹2,499",
+        swatch: "#8b1538",
+        bg: "#8b1538",
+        accent: "#e5c158",
+        motif: "diamond"
+      },
+      {
+        name: "Peacock Emerald Silk",
+        sub: "Temple Border Weave",
+        price: "₹2,799",
+        swatch: "#0f5c4c",
+        bg: "#0f5c4c",
+        accent: "#f3d06b",
+        motif: "stripe"
+      },
+      {
+        name: "Mysore Royal Indigo",
+        sub: "Silver Zari Checks",
+        price: "₹2,199",
+        swatch: "#1e2952",
+        bg: "#1e2952",
+        accent: "#cbd5e1",
+        motif: "check"
+      },
+      {
+        name: "Haldi Marigold Festive",
+        sub: "Floral Jacquard Print",
+        price: "₹1,899",
+        swatch: "#d97706",
+        bg: "#d97706",
+        accent: "#7c2d12",
+        motif: "dots"
+      }
+    ];
 
-    allProducts = data.products || [];
-    renderFilters(data.categories || []);
-    renderGrid();
-  }
+    // Generates a crisp tileable 512x512 fabric texture data URL on the fly
+    function createFabricPatternDataURL(variant) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext("2d");
 
-  function loadViaJsonp() {
-    return new Promise((resolve, reject) => {
-      const cbName = "rudraCatalogCb_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
-      const script = document.createElement("script");
-      const timer = setTimeout(() => {
-        cleanup();
-        reject(new Error("Catalog request timed out. Check Apps Script deployment access ('Anyone')."));
-      }, 15000);
+      ctx.fillStyle = variant.bg;
+      ctx.fillRect(0, 0, 512, 512);
 
-      function cleanup() {
-        clearTimeout(timer);
-        delete window[cbName];
-        if (script.parentNode) script.parentNode.removeChild(script);
+      // Subtle woven thread grain
+      ctx.strokeStyle = "rgba(255,255,255,0.06)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 512; i += 8) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
       }
 
-      window[cbName] = function (data) {
-        cleanup();
-        resolve(data);
-      };
+      ctx.strokeStyle = variant.accent;
+      ctx.fillStyle = variant.accent;
+      ctx.lineWidth = 3;
 
-      script.onerror = function () {
-        cleanup();
-        reject(new Error("Script load failed. Verify Web App is deployed as 'Anyone'."));
-      };
-
-      const sep = SCRIPT_URL.indexOf("?") === -1 ? "?" : "&";
-      script.src = `${SCRIPT_URL}${sep}callback=${cbName}&t=${Date.now()}`;
-      document.body.appendChild(script);
-    });
-  }
-
-  async function loadCatalog() {
-    const container = document.getElementById("catalogContainer");
-    document.getElementById("itemCount").textContent = "Loading collection...";
-    container.innerHTML = `
-      <div class="state-box">
-        <div class="spinner"></div>
-        <p>Loading RUDRA catalog from studio...</p>
-      </div>
-    `;
-
-    try {
-      const sep = SCRIPT_URL.indexOf("?") === -1 ? "?" : "&";
-      const response = await fetch(`${SCRIPT_URL}${sep}t=${Date.now()}`);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-      applyCatalogData(data);
-    } catch (fetchErr) {
-      try {
-        const jsonpData = await loadViaJsonp();
-        applyCatalogData(jsonpData);
-      } catch (jsonpErr) {
-        applyCatalogData({
-          success: false,
-          error: `${fetchErr.message} (${jsonpErr.message})`
-        });
-      }
-    }
-  }
-
-  function renderFilters(categories) {
-    const bar = document.getElementById("filterBar");
-    const uniqueCats = ["all", ...categories];
-    bar.innerHTML = uniqueCats.map(cat => `
-      <button class="chip ${cat === activeCategory ? "active" : ""}" onclick="setCategory('${String(cat).replace(/'/g, "\\'")}')">
-        ${cat === "all" ? "All Collections" : cat}
-      </button>
-    `).join("");
-  }
-
-  function setCategory(cat) {
-    activeCategory = cat;
-    document.querySelectorAll(".chip").forEach(btn => {
-      const label = btn.textContent.trim().toLowerCase();
-      btn.classList.toggle("active", (cat === "all" && label === "all collections") || label === String(cat).toLowerCase());
-    });
-    renderGrid();
-  }
-
-  function renderGrid() {
-    const container = document.getElementById("catalogContainer");
-    const countEl = document.getElementById("itemCount");
-
-    const filtered = activeCategory === "all"
-      ? allProducts
-      : allProducts.filter(p => String(p.category || "").toLowerCase() === String(activeCategory).toLowerCase());
-
-    countEl.textContent = `${filtered.length} ${filtered.length === 1 ? "Outfit" : "Outfits"}`;
-
-    if (filtered.length === 0) {
-      container.innerHTML = `
-        <div class="state-box">
-          <p style="color:var(--text); margin-bottom:6px;">No garments found in this category yet</p>
-          <p style="font-size:0.85rem;">Upload front-facing product photos to your RUDRA Google Drive folders and refresh.</p>
-        </div>
-      `;
-      return;
-    }
-
-    const grid = document.createElement("div");
-    grid.className = "grid";
-
-    filtered.forEach(item => {
-      const card = document.createElement("div");
-      card.className = "card";
-      card.innerHTML = `
-        <div class="card-img-wrap">
-          <span class="badge">${item.category}</span>
-          <img src="${item.imageUrl}" alt="${item.name}" loading="lazy" />
-        </div>
-        <div class="card-body">
-          <div>
-            <div class="card-title">${item.name}</div>
-            ${item.price ? `<div class="card-price">${item.price}</div>` : ""}
-          </div>
-          <button class="btn btn-gold">Try It On</button>
-        </div>
-      `;
-
-      const imgEl = card.querySelector("img");
-      imgEl.addEventListener("error", () => {
-        if (item.fallbackUrl && imgEl.dataset.fallbackApplied !== "1") {
-          imgEl.dataset.fallbackApplied = "1";
-          imgEl.src = item.fallbackUrl;
-        }
-      }, { once: false });
-
-      card.querySelector("button").addEventListener("click", () => openModal(item));
-      grid.appendChild(card);
-    });
-
-    container.innerHTML = "";
-    container.appendChild(grid);
-  }
-
-  function openModal(product) {
-    selectedProduct = product;
-    personBase64 = null;
-
-    document.getElementById("modalTitle").textContent = product.name;
-    document.getElementById("garmentImg").src = product.imageUrl;
-    document.getElementById("garmentCatLabel").textContent = `${product.category}${product.price ? " • " + product.price : ""}`;
-
-    document.getElementById("resultImg").style.display = "none";
-    document.getElementById("uploadBox").style.display = "block";
-    document.getElementById("changePhotoWrap").style.display = "none";
-    document.getElementById("postActions").style.display = "none";
-    document.getElementById("customerFile").value = "";
-    document.getElementById("generateBtn").disabled = true;
-    document.getElementById("statusBar").textContent = "";
-
-    document.getElementById("tryOnModal").classList.add("open");
-  }
-
-  function closeModal() {
-    document.getElementById("tryOnModal").classList.remove("open");
-  }
-
-  document.getElementById("tryOnModal").addEventListener("click", (e) => {
-    if (e.target.id === "tryOnModal") closeModal();
-  });
-
-  document.getElementById("customerFile").addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        const maxDim = 1024;
-        let { width, height } = img;
-
-        if (width > maxDim || height > maxDim) {
-          if (width > height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
+      if (variant.motif === "diamond") {
+        for (let y = 32; y < 512; y += 64) {
+          for (let x = 32; x < 512; x += 64) {
+            ctx.beginPath();
+            ctx.moveTo(x, y - 14);
+            ctx.lineTo(x + 14, y);
+            ctx.lineTo(x, y + 14);
+            ctx.lineTo(x - 14, y);
+            ctx.closePath();
+            ctx.stroke();
           }
         }
-
-        canvas.width = width;
-        canvas.height = height;
-        canvas.getContext("2d").drawImage(img, 0, 0, width, height);
-
-        const compressedUrl = canvas.toDataURL("image/jpeg", 0.85);
-        personBase64 = compressedUrl.split(",")[1];
-
-        const resultImg = document.getElementById("resultImg");
-        resultImg.src = compressedUrl;
-        resultImg.style.display = "block";
-
-        document.getElementById("uploadBox").style.display = "none";
-        document.getElementById("changePhotoWrap").style.display = "block";
-        document.getElementById("postActions").style.display = "none";
-        document.getElementById("generateBtn").disabled = false;
-        document.getElementById("statusBar").textContent = "Photo ready. Tap 'Generate Virtual Try-On' below.";
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
-
-  async function generateTryOn() {
-    if (!personBase64 || !selectedProduct) return;
-
-    const btn = document.getElementById("generateBtn");
-    const status = document.getElementById("statusBar");
-
-    btn.disabled = true;
-    status.textContent = "Draping outfit onto your photo (~10–15 seconds)...";
-
-    try {
-      const res = await fetch(SCRIPT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          personBase64: personBase64,
-          personMime: "image/jpeg",
-          garmentFileId: selectedProduct.id,
-          garmentName: selectedProduct.name,
-          category: selectedProduct.category
-        })
-      });
-
-      const data = await res.json();
-      if (!data.success) {
-        throw new Error(data.error || "Try-on generation failed.");
+      } else if (variant.motif === "stripe") {
+        for (let y = 0; y < 512; y += 48) {
+          ctx.fillRect(0, y, 512, 6);
+          ctx.fillRect(0, y + 12, 512, 2);
+        }
+      } else if (variant.motif === "check") {
+        for (let i = 0; i < 512; i += 64) {
+          ctx.fillRect(i, 0, 3, 512);
+          ctx.fillRect(0, i, 512, 3);
+        }
+      } else if (variant.motif === "dots") {
+        for (let y = 24; y < 512; y += 48) {
+          for (let x = 24; x < 512; x += 48) {
+            ctx.beginPath();
+            ctx.arc(x, y, 7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       }
 
-      const finalDataUrl = `data:${data.mimeType};base64,${data.imageBase64}`;
-      document.getElementById("resultImg").src = finalDataUrl;
-
-      const dlBtn = document.getElementById("downloadBtn");
-      dlBtn.href = finalDataUrl;
-      dlBtn.download = `RUDRA-${String(selectedProduct.name).replace(/\s+/g, "-")}.png`;
-
-      const waBtn = document.getElementById("whatsappBtn");
-      const msg = encodeURIComponent(`Hi RUDRA! I just tried on "${selectedProduct.name}" (${selectedProduct.category}) on your Virtual Try-On studio and would love to know more.`);
-      waBtn.href = WHATSAPP_NUMBER
-        ? `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`
-        : `https://wa.me/?text=${msg}`;
-
-      document.getElementById("postActions").style.display = "grid";
-      status.textContent = "Preview ready! Download your look or enquire on WhatsApp.";
-    } catch (err) {
-      status.textContent = "Error: " + err.message;
-    } finally {
-      btn.disabled = false;
+      return canvas.toDataURL("image/png");
     }
-  }
 
-  loadCatalog();
-</script>
+    async function applyTextureToMaterial(imageUrl, labelText) {
+      if (!viewer.model || !viewer.model.materials.length) return;
+      try {
+        statusNote.textContent = "Applying fabric texture...";
+        const texture = await viewer.createTexture(imageUrl);
+        const targetMat = viewer.model.materials[activeMaterialIndex];
+        targetMat.pbrMetallicRoughness.setBaseColorFactor([1, 1, 1, 1]);
+        targetMat.pbrMetallicRoughness.baseColorTexture.setTexture(texture);
+        statusNote.textContent = "Active: " + labelText + " (Material Slot " + activeMaterialIndex + ")";
+      } catch (err) {
+        statusNote.textContent = "Texture error: " + err.message;
+      }
+    }
+
+    // Build Swatch Buttons
+    VARIANTS.forEach((v, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "swatch-btn" + (idx === 0 ? " active" : "");
+      btn.innerHTML = `
+        <span class="swatch-dot" style="background:${v.swatch};"></span>
+        <span class="swatch-info">
+          <strong>${v.name}</strong>
+          <span>${v.sub} • ${v.price}</span>
+        </span>
+      `;
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".swatch-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedVariantName = v.name;
+        selectedVariantPrice = v.price;
+        skuTitle.textContent = v.name;
+        skuPrice.textContent = v.price;
+        applyTextureToMaterial(createFabricPatternDataURL(v), v.name);
+      });
+      swatchGrid.appendChild(btn);
+    });
+
+    // Populate Material Slots once the .glb loads
+    viewer.addEventListener("load", () => {
+      const mats = viewer.model.materials;
+      materialSlotsEl.innerHTML = "";
+      mats.forEach((mat, index) => {
+        const pill = document.createElement("button");
+        pill.className = "pill-btn" + (index === 0 ? " active" : "");
+        pill.textContent = mat.name ? mat.name : "Slot " + index;
+        pill.addEventListener("click", () => {
+          document.querySelectorAll("#materialSlots .pill-btn").forEach(p => p.classList.remove("active"));
+          pill.classList.add("active");
+          activeMaterialIndex = index;
+          activeSlotLabel.textContent = "Target Material: " + pill.textContent;
+        });
+        materialSlotsEl.appendChild(pill);
+      });
+
+      // Apply first fabric automatically on load
+      applyTextureToMaterial(createFabricPatternDataURL(VARIANTS[0]), VARIANTS[0].name);
+    });
+
+    // Fabric Sheen / Roughness Controls
+    document.querySelectorAll("#finishRow .pill-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#finishRow .pill-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        if (!viewer.model) return;
+        const mat = viewer.model.materials[activeMaterialIndex];
+        mat.pbrMetallicRoughness.setRoughnessFactor(parseFloat(btn.dataset.roughness));
+        mat.pbrMetallicRoughness.setMetallicFactor(parseFloat(btn.dataset.metal));
+      });
+    });
+
+    // Custom Flat Fabric Image Uploader (2D JPG/PNG -> 3D Wrap)
+    document.getElementById("fabricUpload").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const objectUrl = URL.createObjectURL(file);
+      selectedVariantName = file.name.replace(/\.[^/.]+$/, "");
+      skuTitle.textContent = selectedVariantName + " (Custom Fabric)";
+      applyTextureToMaterial(objectUrl, selectedVariantName);
+    });
+
+    // 1-Tap WhatsApp Order CTA
+    document.getElementById("whatsappBtn").addEventListener("click", () => {
+      const phone = "919999999999"; // Replace with store WhatsApp number
+      const msg = encodeURIComponent(
+        `Hi! I previewed "${selectedVariantName}" (${selectedVariantPrice}) in 3D/AR and would like to order it.`
+      );
+      window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
+    });
+  </script>
 </body>
 </html>
