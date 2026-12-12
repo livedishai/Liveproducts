@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Custom Photo Mug Studio — Print-Ready Sublimation &amp; 15s 360° Export</title>
+  <title>3D Custom Photo Mug Studio — Single 15s 360° Spin &amp; Clean Video</title>
   <style>
     :root {
       --bg: #0b0b0e;
@@ -400,7 +400,7 @@
     <div class="card">
       <div class="stage-top">
         <span class="brand-tag">CUSTOM GIFT STUDIO • 3D MUG</span>
-        <span class="pill-badge">300 DPI SUBLIMATION + 15S 360° EXPORT</span>
+        <span class="pill-badge">300 DPI SUBLIMATION + 15S SINGLE SPIN</span>
       </div>
 
       <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
@@ -423,7 +423,7 @@
         <span class="pill-badge">PRODUCTION-READY STUDIO</span>
         <h1>Custom Photo &amp; Message Mug</h1>
         <p class="desc">
-          Design your mug in 3D, then export a 15-second 360° loop preview video or a mirrored 300 DPI sublimation print sheet ready for your heat press.
+          Design your mug in 3D, then export a 15-second single-spin 360° preview video (no guide lines) or a mirrored 300 DPI sublimation print sheet.
         </p>
         <div class="price-row">
           <span class="price">₹349</span>
@@ -558,7 +558,7 @@
             🖨️ Sublimation Sheet<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">Mirrored • 200×85mm @ 300 DPI</span>
           </button>
           <button class="export-btn" id="exportLoopBtn">
-            🎬 15s 360° Loop Video<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">3 Smooth Spins • Ready to Share</span>
+            🎬 15s Single 360° Spin<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">No Guide Lines • Ready to Share</span>
           </button>
         </div>
       </div>
@@ -637,7 +637,6 @@
       coaster.receiveShadow = true;
       scene.add(coaster);
 
-      // Live 3D wrap canvas + exact 300 DPI sublimation export dimensions (2362 x 1004 px = 200mm x 85mm)
       const TEX_W = 2048;
       const TEX_H = 860;
       const SAFE_MARGIN_TEX = 310;
@@ -894,9 +893,10 @@
         }, "image/png");
       });
 
-      // 2. Export Seamless 15-Second 360° Loop Video
+      // 2. Export 15s Single 360° Spin Video with Safe-Zone Guide Disabled
       let isRecordingLoop = false;
       const exportLoopBtn = document.getElementById("exportLoopBtn");
+      const guideBtn = document.getElementById("guideBtn");
 
       exportLoopBtn.addEventListener("click", () => {
         if (isRecordingLoop) return;
@@ -908,7 +908,16 @@
         isRecordingLoop = true;
         exportLoopBtn.disabled = true;
         const prevAutoRotate = autoRotate;
+        const prevGuideState = state.showGuide;
         autoRotate = false;
+
+        // Force safe-zone guide OFF during video recording so no red marker appears
+        if (state.showGuide) {
+          state.showGuide = false;
+          guideBtn.textContent = "Safe Zone Guide: OFF";
+          guideBtn.classList.remove("active");
+          renderMug();
+        }
 
         mugGroup.rotation.x = 0;
         mugGroup.rotation.y = 0;
@@ -932,29 +941,37 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = "Custom-3D-Mug-15s-360-Loop.webm";
+          a.download = "Custom-3D-Mug-15s-Single-360-Spin.webm";
           a.click();
           setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+          // Restore previous safe-zone guide state after recording finishes
+          if (prevGuideState) {
+            state.showGuide = true;
+            guideBtn.textContent = "Safe Zone Guide: ON";
+            guideBtn.classList.add("active");
+            renderMug();
+          }
 
           isRecordingLoop = false;
           exportLoopBtn.disabled = false;
           autoRotate = prevAutoRotate;
-          statusBar.textContent = "Downloaded 15s seamless 360° loop video (Custom-3D-Mug-15s-360-Loop.webm).";
+          statusBar.textContent = "Downloaded 15s single-spin 360° video with safe-zone guide hidden.";
         };
 
         recorder.start();
 
         const durationMs = 15000;
-        const rotations = 3;
         const startTime = performance.now();
 
         function stepLoop(now) {
           const elapsed = now - startTime;
           const t = Math.min(1, elapsed / durationMs);
           const remainingSec = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
-          statusBar.textContent = `Recording 15s 360° loop video... ${remainingSec}s remaining`;
+          statusBar.textContent = `Recording 15s single 360° spin (guide hidden)... ${remainingSec}s left`;
 
-          mugGroup.rotation.y = t * Math.PI * 2 * rotations;
+          // Single 360° rotation across the full 15 seconds
+          mugGroup.rotation.y = t * Math.PI * 2;
           renderer.render(scene, camera);
 
           if (t < 1) {
@@ -1254,7 +1271,6 @@
         });
       });
 
-      const guideBtn = document.getElementById("guideBtn");
       guideBtn.addEventListener("click", () => {
         state.showGuide = !state.showGuide;
         guideBtn.textContent = "Safe Zone Guide: " + (state.showGuide ? "ON" : "OFF");
@@ -1329,7 +1345,7 @@
       });
 
       renderMug();
-      statusBar.textContent = "Ready — drag mug to inspect 360° or export sublimation & 15s loop.";
+      statusBar.textContent = "Ready — 15s export runs one single 360° spin with guide hidden.";
 
       function animate() {
         requestAnimationFrame(animate);
