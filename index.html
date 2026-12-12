@@ -758,6 +758,7 @@
     let ffmpegInstance = null;
 
     async function convertWebmBlobToMp4(webmBlob, onProgress) {
+      if (onProgress) onProgress("Loading browser MP4 encoder...");
       const { FFmpeg } = await import("https://esm.sh/@ffmpeg/ffmpeg@0.12.10");
       const { toBlobURL, fetchFile } = await import("https://esm.sh/@ffmpeg/util@0.12.1");
 
@@ -770,7 +771,7 @@
         });
       }
 
-      if (onProgress) onProgress("Converting recording to WhatsApp-compatible .mp4...");
+      if (onProgress) onProgress("Encoding 15s FHD video into WhatsApp-ready .mp4...");
       await ffmpegInstance.writeFile("/input.webm", await fetchFile(webmBlob));
       await ffmpegInstance.exec([
         "-i", "/input.webm",
@@ -783,6 +784,17 @@
       ]);
       const mp4Data = await ffmpegInstance.readFile("/output.mp4");
       return new Blob([mp4Data.buffer], { type: "video/mp4" });
+    }
+
+    function triggerFileDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 6000);
     }
 
     try {
@@ -1077,12 +1089,7 @@
 
         mirrorCanvas.toBlob((blob) => {
           if (!blob) return;
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = "Sublimation-Mug-200x85mm-300DPI-MIRRORED.png";
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          triggerFileDownload(blob, "Sublimation-Mug-200x85mm-300DPI-MIRRORED.png");
           statusBar.textContent = "Downloaded mirrored 300 DPI sublimation sheet (2362×1004 px / 200×85 mm).";
         }, "image/png");
       });
@@ -1156,22 +1163,18 @@
 
           try {
             const rawBlob = new Blob(chunks, { type: recorderMime });
-            const finalBlob = nativeMp4Type
+            const mp4Blob = nativeMp4Type
               ? new Blob(chunks, { type: "video/mp4" })
               : await convertWebmBlobToMp4(rawBlob, (msg) => {
                   statusBar.textContent = msg;
                 });
 
-            const url = URL.createObjectURL(finalBlob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "Custom-3D-Mug-15s-FHD-1080p-360-Spin.mp4";
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 5000);
-            statusBar.textContent = "Downloaded 15s FHD (1920×1080) .mp4 video ready for WhatsApp.";
+            triggerFileDownload(mp4Blob, "Custom-3D-Mug-15s-FHD-1080p-360-Spin.mp4");
+            statusBar.textContent = "Downloaded Custom-3D-Mug-15s-FHD-1080p-360-Spin.mp4 (video/mp4).";
           } catch (convErr) {
             console.error(convErr);
-            statusBar.textContent = "MP4 conversion failed in browser — check connection for ffmpeg encoder.";
+            statusBar.textContent =
+              "MP4 encoder error: " + (convErr && convErr.message ? convErr.message : String(convErr));
           } finally {
             isRecordingLoop = false;
             exportLoopBtn.disabled = false;
