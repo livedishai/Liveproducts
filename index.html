@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Custom Photo Mug Studio — Layer Order &amp; Clean Preview</title>
+  <title>3D Custom Photo Mug Studio — Typography &amp; Layer Studio</title>
   <style>
     :root {
       --bg: #0b0b0e;
@@ -27,7 +27,7 @@
     }
 
     .app {
-      max-width: 1220px;
+      max-width: 1240px;
       margin: 0 auto;
       display: grid;
       grid-template-columns: 1.15fr 1.05fr;
@@ -78,7 +78,7 @@
     #canvasWrap {
       position: relative;
       width: 100%;
-      height: 500px;
+      height: 510px;
       background: radial-gradient(circle at 50% 42%, #262234 0%, #0d0d12 82%);
       cursor: grab;
       user-select: none;
@@ -124,7 +124,7 @@
       padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 15px;
     }
 
     h1 { font-size: 20px; margin-top: 6px; }
@@ -181,18 +181,23 @@
       gap: 8px;
     }
 
-    .text-input {
+    .text-input, .select-input {
       flex: 1;
       padding: 9px 12px;
       border-radius: 11px;
       border: 1px solid rgba(255, 255, 255, 0.15);
-      background: rgba(255, 255, 255, 0.04);
+      background: rgba(255, 255, 255, 0.05);
       color: var(--text);
       font-size: 13px;
       outline: none;
     }
 
-    .text-input:focus { border-color: var(--gold); }
+    .select-input option {
+      background: #14131a;
+      color: #f5f5f7;
+    }
+
+    .text-input:focus, .select-input:focus { border-color: var(--gold); }
 
     .mini-btn {
       padding: 7px 10px;
@@ -221,6 +226,7 @@
       display: flex;
       gap: 7px;
       flex-wrap: wrap;
+      align-items: center;
     }
 
     .pill {
@@ -247,11 +253,47 @@
       width: 13px;
       height: 13px;
       border-radius: 50%;
-      border: 1px solid rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.35);
       display: inline-block;
     }
 
-    .transform-box {
+    .swatch-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .swatch-circle:hover, .swatch-circle.active {
+      transform: scale(1.12);
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.35);
+    }
+
+    .color-picker-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+    }
+
+    input[type="color"] {
+      width: 20px;
+      height: 20px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .transform-box, .text-style-box {
       border: 1px solid rgba(255, 255, 255, 0.09);
       background: rgba(0, 0, 0, 0.22);
       border-radius: 14px;
@@ -259,6 +301,11 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+    }
+
+    .text-style-box {
+      border-color: rgba(212, 175, 55, 0.26);
+      background: rgba(212, 175, 55, 0.04);
     }
 
     .transform-header {
@@ -320,7 +367,7 @@
     <div class="card">
       <div class="stage-top">
         <span class="brand-tag">CUSTOM GIFT STUDIO • 3D MUG</span>
-        <span class="pill-badge">LAYER ORDERING + HANDLE SAFE ZONE</span>
+        <span class="pill-badge">CUSTOM TYPOGRAPHY + SAFE ZONE</span>
       </div>
 
       <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
@@ -343,7 +390,7 @@
         <span class="pill-badge">PERSONALIZED KEEPSAKE</span>
         <h1>Custom Photo &amp; Message Mug</h1>
         <p class="desc">
-          Upload multiple photos or add text, reorder layers front/back, and scale (up to 250%), move, or rotate (0°–360°) inside the safe zone.
+          Upload multiple photos, add custom text with your choice of font, color, and thickness, and arrange layers inside the handle safe zone.
         </p>
         <div class="price-row">
           <span class="price">₹349</span>
@@ -379,6 +426,49 @@
         <div class="row-pills" id="layerList"></div>
       </div>
 
+      <!-- Typography Controls (Shown automatically when a Text Layer is selected) -->
+      <div class="text-style-box" id="textStyleBox" style="display:none;">
+        <span class="label" style="margin-bottom:2px; color:var(--gold-bright);">Text Font, Color &amp; Thickness</span>
+
+        <div class="input-row">
+          <input type="text" id="editSelectedTextInput" class="text-input" maxlength="36" placeholder="Edit text..." />
+          <select id="fontFamilySelect" class="select-input" aria-label="Font Family">
+            <option value="Georgia, serif">Classic Serif</option>
+            <option value="'Segoe UI', Roboto, sans-serif">Modern Sans</option>
+            <option value="'Brush Script MT', 'Comic Sans MS', cursive">Elegant Script</option>
+            <option value="'Courier New', monospace">Typewriter Mono</option>
+            <option value="Impact, 'Arial Black', sans-serif">Bold Display</option>
+          </select>
+        </div>
+
+        <div>
+          <span class="label" style="margin-bottom:5px;">Font Thickness</span>
+          <div class="row-pills" id="fontWeightPills">
+            <button class="pill" data-weight="300">Light</button>
+            <button class="pill" data-weight="400">Regular</button>
+            <button class="pill active" data-weight="700">Bold</button>
+            <button class="pill" data-weight="900">Extra Bold</button>
+          </div>
+        </div>
+
+        <div>
+          <span class="label" style="margin-bottom:5px;">Font Color</span>
+          <div class="row-pills" id="fontColorRow">
+            <button class="swatch-circle" data-color="#1c1917" style="background:#1c1917;" title="Obsidian Black"></button>
+            <button class="swatch-circle" data-color="#ffffff" style="background:#ffffff;" title="Pure White"></button>
+            <button class="swatch-circle" data-color="#d4af37" style="background:#d4af37;" title="Royal Gold"></button>
+            <button class="swatch-circle" data-color="#dc2626" style="background:#dc2626;" title="Crimson Red"></button>
+            <button class="swatch-circle" data-color="#1d4ed8" style="background:#1d4ed8;" title="Royal Blue"></button>
+            <button class="swatch-circle" data-color="#059669" style="background:#059669;" title="Emerald Green"></button>
+            <label class="color-picker-wrap" title="Pick any custom text color">
+              <input type="color" id="customFontColor" value="#1c1917" />
+              <span>Custom</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Position, Scale, Rotation & Layer Depth -->
       <div class="transform-box">
         <div class="transform-header">
           <strong style="font-size:12.5px; color:var(--gold-bright);" id="activeLayerTitle">Selected: Layer 1</strong>
@@ -418,16 +508,16 @@
       <div>
         <span class="label">4. Ceramic Base Color</span>
         <div class="row-pills" id="mugColorPills">
-          <button class="pill active" data-bg="#f8f8f6" data-text="#1c1917" data-name="Classic White">
+          <button class="pill active" data-bg="#f8f8f6" data-default-text="#1c1917" data-name="Classic White">
             <span class="color-dot" style="background:#f8f8f6;"></span>Classic White
           </button>
-          <button class="pill" data-bg="#18181b" data-text="#f4d06f" data-name="Midnight Black">
+          <button class="pill" data-bg="#18181b" data-default-text="#f4d06f" data-name="Midnight Black">
             <span class="color-dot" style="background:#18181b;"></span>Midnight Black
           </button>
         </div>
       </div>
 
-      <div class="status" id="statusBar">Use ↑ Front and ↓ Back to layer photos and text cleanly.</div>
+      <div class="status" id="statusBar">Add text to customize its font style, color, and thickness.</div>
 
       <button class="cta" id="orderBtn">Order Custom Mug on WhatsApp</button>
     </div>
@@ -582,6 +672,9 @@
         type: "placeholder",
         img: null,
         text: "",
+        fontFamily: "Georgia, serif",
+        fontColor: "#1c1917",
+        fontWeight: "700",
         nx: 0.25,
         ny: 0,
         scale: 1.0,
@@ -591,10 +684,10 @@
 
     const initialLayer = createPlaceholderLayer();
     const state = {
-      layers: [initialLayer], // Index 0 = furthest back, last index = topmost front
+      layers: [initialLayer],
       selectedId: initialLayer.id,
       mugColorHex: "#f8f8f6",
-      textColorHex: "#1c1917",
+      defaultTextColor: "#1c1917",
       mugColorName: "Classic White",
       showGuide: false
     };
@@ -648,8 +741,10 @@
         ctx.clip();
         ctx.drawImage(layer.img, -w / 2, -h / 2, w, h);
       } else if (layer.type === "text") {
-        ctx.fillStyle = state.textColorHex;
-        ctx.font = "bold 48px Georgia, serif";
+        const weight = layer.fontWeight || "700";
+        const family = layer.fontFamily || "Georgia, serif";
+        ctx.fillStyle = layer.fontColor || state.defaultTextColor;
+        ctx.font = `${weight} 52px ${family}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(layer.text, 0, 0);
@@ -691,6 +786,10 @@
     const activeLayerTitle = document.getElementById("activeLayerTitle");
     const bringForwardBtn = document.getElementById("bringForwardBtn");
     const sendBackwardBtn = document.getElementById("sendBackwardBtn");
+    const textStyleBox = document.getElementById("textStyleBox");
+    const editSelectedTextInput = document.getElementById("editSelectedTextInput");
+    const fontFamilySelect = document.getElementById("fontFamilySelect");
+    const customFontColor = document.getElementById("customFontColor");
     const scaleSlider = document.getElementById("scaleSlider");
     const xSlider = document.getElementById("xSlider");
     const ySlider = document.getElementById("ySlider");
@@ -723,7 +822,29 @@
 
       if (!active) {
         activeLayerTitle.textContent = "No active layer";
+        textStyleBox.style.display = "none";
         return;
+      }
+
+      // Show or hide typography panel depending on whether active layer is text
+      if (active.type === "text") {
+        textStyleBox.style.display = "flex";
+        editSelectedTextInput.value = active.text;
+        fontFamilySelect.value = active.fontFamily;
+        customFontColor.value = active.fontColor;
+
+        document.querySelectorAll("#fontWeightPills .pill").forEach((pill) => {
+          pill.classList.toggle("active", pill.dataset.weight === String(active.fontWeight));
+        });
+
+        document.querySelectorAll("#fontColorRow .swatch-circle").forEach((sw) => {
+          sw.classList.toggle(
+            "active",
+            sw.dataset.color.toLowerCase() === active.fontColor.toLowerCase()
+          );
+        });
+      } else {
+        textStyleBox.style.display = "none";
       }
 
       const depthTag =
@@ -746,7 +867,49 @@
       rotVal.textContent = `${deg}°`;
     }
 
-    // Bring Forward (move toward end of array -> drawn on top)
+    // Typography Controls Listeners
+    editSelectedTextInput.addEventListener("input", () => {
+      const active = getSelectedLayer();
+      if (!active || active.type !== "text") return;
+      const updated = editSelectedTextInput.value;
+      active.text = updated;
+      active.name = updated.trim().slice(0, 14) || "Text";
+      renderMug();
+    });
+
+    fontFamilySelect.addEventListener("change", () => {
+      const active = getSelectedLayer();
+      if (!active || active.type !== "text") return;
+      active.fontFamily = fontFamilySelect.value;
+      renderMug();
+    });
+
+    document.querySelectorAll("#fontWeightPills .pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const active = getSelectedLayer();
+        if (!active || active.type !== "text") return;
+        active.fontWeight = btn.dataset.weight;
+        renderMug();
+      });
+    });
+
+    document.querySelectorAll("#fontColorRow .swatch-circle").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const active = getSelectedLayer();
+        if (!active || active.type !== "text") return;
+        active.fontColor = btn.dataset.color;
+        renderMug();
+      });
+    });
+
+    customFontColor.addEventListener("input", () => {
+      const active = getSelectedLayer();
+      if (!active || active.type !== "text") return;
+      active.fontColor = customFontColor.value;
+      renderMug();
+    });
+
+    // Bring Forward / Send Backward
     bringForwardBtn.addEventListener("click", () => {
       const idx = state.layers.findIndex((l) => l.id === state.selectedId);
       if (idx === -1 || idx >= state.layers.length - 1) return;
@@ -757,7 +920,6 @@
       statusBar.textContent = `Moved "${temp.name}" forward (in front).`;
     });
 
-    // Send Backward (move toward index 0 -> drawn behind)
     sendBackwardBtn.addEventListener("click", () => {
       const idx = state.layers.findIndex((l) => l.id === state.selectedId);
       if (idx <= 0) return;
@@ -768,6 +930,7 @@
       statusBar.textContent = `Moved "${temp.name}" backward (behind).`;
     });
 
+    // Transform Sliders
     scaleSlider.addEventListener("input", () => {
       const active = getSelectedLayer();
       if (!active) return;
@@ -847,6 +1010,9 @@
               type: "photo",
               img,
               text: "",
+              fontFamily: "Georgia, serif",
+              fontColor: state.defaultTextColor,
+              fontWeight: "700",
               nx: Math.max(-0.7, Math.min(0.7, offsetShift)),
               ny: 0,
               scale: 1.0,
@@ -856,7 +1022,7 @@
             mugGroup.rotation.y = 0;
             renderMug();
             if (i === files.length - 1) {
-              statusBar.textContent = `Added ${files.length} photo(s) — use ↑ Front / ↓ Back to arrange layers.`;
+              statusBar.textContent = `Added ${files.length} photo(s).`;
             }
           };
           img.src = ev.target.result;
@@ -880,6 +1046,9 @@
         type: "text",
         img: null,
         text: val,
+        fontFamily: "Georgia, serif",
+        fontColor: state.defaultTextColor,
+        fontWeight: "700",
         nx: 0,
         ny: 0.55,
         scale: 1.0,
@@ -888,7 +1057,7 @@
       state.selectedId = id;
       input.value = "";
       renderMug();
-      statusBar.textContent = `Added text layer "${val}".`;
+      statusBar.textContent = `Added text "${val}" — customize font, color, and thickness above.`;
     });
 
     document.querySelectorAll("#mugColorPills .pill").forEach((btn) => {
@@ -896,7 +1065,7 @@
         document.querySelectorAll("#mugColorPills .pill").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         state.mugColorHex = btn.dataset.bg;
-        state.textColorHex = btn.dataset.text;
+        state.defaultTextColor = btn.dataset.defaultText;
         state.mugColorName = btn.dataset.name;
         ceramicBodyMat.color.set(state.mugColorHex);
         renderMug();
@@ -928,7 +1097,12 @@
     document.getElementById("orderBtn").addEventListener("click", () => {
       const phone = "919999999999";
       const summary = state.layers
-        .map((l, idx) => `#${idx + 1} ${l.name} (${Math.round(l.scale * 100)}%, ${l.rotDeg}°)`)
+        .map((l, idx) => {
+          if (l.type === "text") {
+            return `#${idx + 1} Text "${l.text}" (${l.fontColor}, wt ${l.fontWeight}, ${Math.round(l.scale * 100)}%)`;
+          }
+          return `#${idx + 1} ${l.name} (${Math.round(l.scale * 100)}%, ${l.rotDeg}°)`;
+        })
         .join(", ");
       const msg = encodeURIComponent(
         `Hi! I customized a 3D Mug (₹349) — Color: ${state.mugColorName} | Layers (back→front): ${summary}. Ready to share photos.`
