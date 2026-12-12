@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RUDRA — 3D Woman Mannequin Garment & Fabric Studio</title>
+  <style>
+    :root {
+      --bg: #0b0b0e;
+      --panel: rgba(255, 255, 255, 0.04);
+      --border: rgba(212, 175, 55, 0.28);
+      --gold: #d4af37;
+      --gold-bright: #f0cf65;
+      --gold-soft: rgba(212, 175, 55, 0.14);
+      --text: #f5f5f7;
+      --muted: #9ca3af;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1a1724 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px;
+    }
+
+    .app {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      backdrop-filter: blur(14px);
+      overflow: hidden;
+    }
+
+    .stage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .brand-tag {
+      color: var(--gold);
+      font-weight: 700;
+      letter-spacing: 1px;
+      font-size: 12px;
+    }
+
+    .pill-badge {
+      background: var(--gold-soft);
+      color: var(--gold-bright);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    #canvasWrap {
+      position: relative;
+      width: 100%;
+      height: 520px;
+      background: radial-gradient(circle at 50% 35%, #231f30 0%, #0d0d12 80%);
+      cursor: grab;
+      user-select: none;
+    }
+
+    #canvasWrap:active { cursor: grabbing; }
+
+    .stage-overlay-btn {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      background: rgba(11, 11, 14, 0.78);
+      color: var(--gold-bright);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .stage-overlay-btn:hover {
+      background: var(--gold-soft);
+    }
+
+    .stage-bottom {
+      padding: 12px 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .controls {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    h1 {
+      font-size: 21px;
+      margin-top: 8px;
+    }
+
+    .desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-top: 4px;
+    }
+
+    .price-line {
+      margin-top: 10px;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .price {
+      font-size: 23px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .label {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+    }
+
+    .swatch {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: 0.18s ease;
+    }
+
+    .swatch:hover, .swatch.active {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      flex-shrink: 0;
+    }
+
+    .swatch strong { display: block; font-size: 12.5px; }
+    .swatch span { font-size: 11px; color: var(--muted); }
+
+    .row-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .pill.active {
+      background: var(--gold);
+      color: #0b0b0e;
+      border-color: var(--gold);
+      font-weight: 700;
+    }
+
+    .upload-label {
+      display: block;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      cursor: pointer;
+      background: rgba(212, 175, 55, 0.03);
+    }
+
+    .upload-label:hover {
+      border-color: var(--gold);
+      color: var(--text);
+    }
+
+    .cta {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--gold-bright), #b6881d);
+      color: #0b0b0e;
+      font-weight: 700;
+      font-size: 14.5px;
+      cursor: pointer;
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--gold-bright);
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 3D Woman Mannequin Viewport -->
+    <div class="card">
+      <div class="stage-top">
+        <span class="brand-tag">RUDRA • 3D WOMAN MANNEQUIN</span>
+        <span class="pill-badge">SEPARATE SKIN &amp; FABRIC SLOTS</span>
+      </div>
+
+      <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
+        <button class="stage-overlay-btn" id="toggleSpinBtn">Auto-Rotate: ON</button>
+      </div>
+
+      <div class="stage-bottom">
+        <span>Drag to orbit • Scroll to zoom</span>
+        <span id="targetSlotText">Applying fabric to: Outfit Body</span>
+      </div>
+    </div>
+
+    <!-- Fabric & Silhouette Controls -->
+    <div class="card controls">
+      <div>
+        <span class="pill-badge">WOMEN'S ETHNIC SHOWCASE</span>
+        <h1 id="lookTitle">Banarasi Crimson Silk Drape</h1>
+        <p class="desc">
+          Mannequin skin/head stays locked while flat fabric patterns map onto the garment and border/dupatta independently.
+        </p>
+        <div class="price-line">
+          <span class="price" id="lookPrice">₹2,699</span>
+          <span class="desc" style="margin:0;">Ready to Dispatch</span>
+        </div>
+      </div>
+
+      <div>
+        <span class="label">1. Target Garment Layer</span>
+        <div class="row-pills" id="layerPills">
+          <button class="pill active" data-layer="outfit">Outfit Body</button>
+          <button class="pill" data-layer="accent">Zari Border / Dupatta</button>
+        </div>
+      </div>
+
+      <div>
+        <span class="label">2. Select Fabric Swatch</span>
+        <div class="grid-2" id="swatchList"></div>
+      </div>
+
+      <div>
+        <span class="label">3. Upload Custom Fabric Image (JPG / PNG)</span>
+        <label class="upload-label" for="customFabricInput">
+          Click to apply any saree, kurta, or brocade fabric image
+          <input type="file" id="customFabricInput" accept="image/*" style="display:none;" />
+        </label>
+      </div>
+
+      <div>
+        <span class="label">4. Mannequin Silhouette &amp; Fabric Sheen</span>
+        <div class="row-pills" id="cutPills" style="margin-bottom:8px;">
+          <button class="pill active" data-cut="kurta">Straight Kurta + Dupatta</button>
+          <button class="pill" data-cut="flare">Flared Anarkali / Lehenga</button>
+        </div>
+        <div class="row-pills" id="sheenPills">
+          <button class="pill active" data-rough="0.32" data-metal="0.15">Silk Sheen</button>
+          <button class="pill" data-rough="0.85" data-metal="0.0">Cotton Matte</button>
+          <button class="pill" data-rough="0.2" data-metal="0.45">Zari Brocade</button>
+        </div>
+      </div>
+
+      <div class="status" id="statusBar">Ready — drag mannequin to inspect from all angles.</div>
+
+      <button class="cta" id="waOrderBtn">Enquire / Order on WhatsApp</button>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    const container = document.getElementById("canvasWrap");
+    const statusBar = document.getElementById("statusBar");
+    const targetSlotText = document.getElementById("targetSlotText");
+    const lookTitle = document.getElementById("lookTitle");
+    const lookPrice = document.getElementById("lookPrice");
+
+    // Scene, Camera, Renderer
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(
+      38,
+      container.clientWidth / container.clientHeight,
+      0.1,
+      100
+    );
+    camera.position.set(0, 1.15, 3.3);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    // Studio Lighting
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const keyLight = new THREE.DirectionalLight(0xfff4dc, 1.8);
+    keyLight.position.set(2.5, 4, 3);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xd4af37, 0.9);
+    rimLight.position.set(-2.5, 2.2, -2);
+    scene.add(rimLight);
+
+    // Pedestal Base
+    const baseStand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.55, 0.62, 0.08, 48),
+      new THREE.MeshStandardMaterial({ color: 0x1c1924, roughness: 0.4, metalness: 0.6 })
+    );
+    baseStand.position.y = 0.04;
+    baseStand.receiveShadow = true;
+    scene.add(baseStand);
+
+    // Dedicated Materials (Skin locked; Outfit & Border/Dupatta receive fabric textures)
+    const skinMat = new THREE.MeshStandardMaterial({
+      color: 0xd99b72,
+      roughness: 0.55,
+      metalness: 0.02
+    });
+
+    const outfitMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.32,
+      metalness: 0.15
+    });
+
+    const accentMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.25,
+      metalness: 0.35
+    });
+
+    // Build Stylized Female Mannequin + Garment Group
+    const mannequinGroup = new THREE.Group();
+    mannequinGroup.position.y = 0.08;
+    scene.add(mannequinGroup);
+
+    // Legs / Lower Silhouette (swaps between straight kurta and flared anarkali/lehenga)
+    const lowerMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.22, 0.85, 36, 1, false),
+      outfitMat
+    );
+    lowerMesh.position.y = 0.425;
+    lowerMesh.castShadow = true;
+    mannequinGroup.add(lowerMesh);
+
+    // Hem Border Ring
+    const hemBorderMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.215, 0.224, 0.06, 36, 1, true),
+      accentMat
+    );
+    hemBorderMesh.position.y = 0.04;
+    mannequinGroup.add(hemBorderMesh);
+
+    // Torso (curated feminine waist/bust profile via LatheGeometry)
+    const torsoPoints = [
+      new THREE.Vector2(0.175, 0.84),
+      new THREE.Vector2(0.145, 0.98), // waist
+      new THREE.Vector2(0.195, 1.16), // bust
+      new THREE.Vector2(0.155, 1.30), // shoulders
+      new THREE.Vector2(0.065, 1.35)  // neck collar
+    ];
+    const torsoGeo = new THREE.LatheGeometry(torsoPoints, 40);
+    const torsoMesh = new THREE.Mesh(torsoGeo, outfitMat);
+    torsoMesh.castShadow = true;
+    mannequinGroup.add(torsoMesh);
+
+    // Draped Dupatta / Pallu Sash across Torso
+    const dupattaGeo = new THREE.TorusGeometry(0.21, 0.032, 16, 48);
+    const dupattaMesh = new THREE.Mesh(dupattaGeo, accentMat);
+    dupattaMesh.position.set(0, 1.08, 0);
+    dupattaMesh.rotation.set(Math.PI / 2.4, 0.25, -0.35);
+    dupattaMesh.scale.set(1.05, 0.85, 2.2);
+    mannequinGroup.add(dupattaMesh);
+
+    // Arms (Skin material)
+    [-1, 1].forEach((side) => {
+      const arm = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.045, 0.44, 12, 20),
+        skinMat
+      );
+      arm.position.set(side * 0.22, 1.06, 0);
+      arm.rotation.z = side * 0.14;
+      arm.castShadow = true;
+      mannequinGroup.add(arm);
+    });
+
+    // Neck & Head (Skin material — never overwritten by fabric swatches)
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.12, 24), skinMat);
+    neck.position.y = 1.40;
+    mannequinGroup.add(neck);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 32, 32), skinMat);
+    head.scale.set(0.9, 1.12, 0.96);
+    head.position.y = 1.56;
+    head.castShadow = true;
+    mannequinGroup.add(head);
+
+    // Fabric Swatches Catalog
+    const SWATCHES = [
+      { name: "Banarasi Crimson Silk", price: "₹2,699", bg: "#7f1431", motif: "#f0cf65", type: "butta" },
+      { name: "Emerald Zari Brocade", price: "₹2,999", bg: "#0d5c4a", motif: "#f6d87e", type: "weave" },
+      { name: "Indigo Block Print", price: "₹1,599", bg: "#1b2b59", motif: "#e2e8f0", type: "floral" },
+      { name: "Mustard Festive Silk", price: "₹2,199", bg: "#c97a0b", motif: "#5c1d0c", type: "checks" }
+    ];
+
+    let activeLayer = "outfit";
+    let currentLookName = SWATCHES[0].name;
+    let currentLookPrice = SWATCHES[0].price;
+
+    function makeFabricTexture(swatch) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = swatch.bg;
+      ctx.fillRect(0, 0, 512, 512);
+
+      ctx.fillStyle = swatch.motif;
+      ctx.strokeStyle = swatch.motif;
+      ctx.lineWidth = 2.5;
+
+      if (swatch.type === "butta") {
+        for (let y = 32; y < 512; y += 64) {
+          for (let x = 32; x < 512; x += 64) {
+            ctx.beginPath();
+            ctx.arc(x, y, 6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (swatch.type === "weave") {
+        for (let y = 0; y < 512; y += 32) {
+          ctx.fillRect(0, y, 512, 4);
+        }
+      } else if (swatch.type === "floral") {
+        for (let y = 40; y < 512; y += 80) {
+          for (let x = 40; x < 512; x += 80) {
+            ctx.beginPath();
+            ctx.moveTo(x, y - 10);
+            ctx.lineTo(x + 10, y);
+            ctx.lineTo(x, y + 10);
+            ctx.lineTo(x - 10, y);
+            ctx.closePath();
+            ctx.stroke();
+          }
+        }
+      } else {
+        for (let i = 0; i < 512; i += 64) {
+          ctx.fillRect(i, 0, 2, 512);
+          ctx.fillRect(0, i, 512, 2);
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function applyTextureToActiveLayer(texture, label) {
+      const targetMat = activeLayer === "outfit" ? outfitMat : accentMat;
+      targetMat.map = texture;
+      targetMat.needsUpdate = true;
+      statusBar.textContent = `Applied "${label}" to ${activeLayer === "outfit" ? "Outfit Body" : "Zari Border / Dupatta"}.`;
+    }
+
+    // Render Swatches
+    const swatchList = document.getElementById("swatchList");
+    SWATCHES.forEach((item, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "swatch" + (idx === 0 ? " active" : "");
+      btn.innerHTML = `
+        <span class="dot" style="background:${item.bg};"></span>
+        <span><strong>${item.name}</strong><br><span>${item.price}</span></span>
+      `;
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".swatch").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentLookName = item.name;
+        currentLookPrice = item.price;
+        lookTitle.textContent = item.name;
+        lookPrice.textContent = item.price;
+        applyTextureToActiveLayer(makeFabricTexture(item), item.name);
+      });
+      swatchList.appendChild(btn);
+    });
+
+    // Apply initial swatch
+    applyTextureToActiveLayer(makeFabricTexture(SWATCHES[0]), SWATCHES[0].name);
+
+    // Layer Selector
+    document.querySelectorAll("#layerPills .pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#layerPills .pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeLayer = btn.dataset.layer;
+        targetSlotText.textContent =
+          "Applying fabric to: " + (activeLayer === "outfit" ? "Outfit Body" : "Zari Border / Dupatta");
+      });
+    });
+
+    // Silhouette Switcher (Straight Kurta vs. Flared Lehenga/Anarkali)
+    document.querySelectorAll("#cutPills .pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#cutPills .pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const isFlare = btn.dataset.cut === "flare";
+        lowerMesh.geometry.dispose();
+        lowerMesh.geometry = new THREE.CylinderGeometry(
+          0.18,
+          isFlare ? 0.44 : 0.22,
+          0.85,
+          36,
+          1,
+          false
+        );
+        const radius = isFlare ? 0.44 : 0.22;
+        hemBorderMesh.geometry.dispose();
+        hemBorderMesh.geometry = new THREE.CylinderGeometry(radius * 0.98, radius * 1.02, 0.06, 36, 1, true);
+      });
+    });
+
+    // Fabric Sheen Controls
+    document.querySelectorAll("#sheenPills .pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#sheenPills .pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const mat = activeLayer === "outfit" ? outfitMat : accentMat;
+        mat.roughness = parseFloat(btn.dataset.rough);
+        mat.metalness = parseFloat(btn.dataset.metal);
+      });
+    });
+
+    // Custom Flat Fabric Upload
+    document.getElementById("customFabricInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const tex = new THREE.Texture(img);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(2, 2);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.needsUpdate = true;
+          const cleanName = file.name.replace(/\.[^/.]+$/, "");
+          currentLookName = cleanName;
+          lookTitle.textContent = cleanName;
+          applyTextureToActiveLayer(tex, cleanName);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // WhatsApp Order CTA
+    document.getElementById("waOrderBtn").addEventListener("click", () => {
+      const phone = "919999999999";
+      const text = encodeURIComponent(
+        `Hi RUDRA! I previewed "${currentLookName}" (${currentLookPrice}) on the 3D woman mannequin and want to order.`
+      );
+      window.open(`https://wa.me/${phone}?text=${text}`, "_blank");
+    });
+
+    // Orbit Drag & Zoom + Auto-Rotate
+    let autoRotate = true;
+    const toggleSpinBtn = document.getElementById("toggleSpinBtn");
+    toggleSpinBtn.addEventListener("click", () => {
+      autoRotate = !autoRotate;
+      toggleSpinBtn.textContent = "Auto-Rotate: " + (autoRotate ? "ON" : "OFF");
+    });
+
+    let isDragging = false;
+    let prevX = 0;
+
+    container.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      prevX = e.clientX;
+    });
+
+    window.addEventListener("pointerup", () => { isDragging = false; });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevX;
+      prevX = e.clientX;
+      mannequinGroup.rotation.y += dx * 0.01;
+    });
+
+    container.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      camera.position.z = Math.min(5.2, Math.max(1.8, camera.position.z + e.deltaY * 0.002));
+    }, { passive: false });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (autoRotate && !isDragging) {
+        mannequinGroup.rotation.y += 0.006;
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
