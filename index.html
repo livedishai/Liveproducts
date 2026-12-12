@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Custom Photo Mug Studio — Auto-Clipped Safe Print Zone</title>
+  <title>3D Custom Photo Mug Studio — Auto Background Remover</title>
   <style>
     :root {
       --bg: #0b0b0e;
@@ -212,6 +212,12 @@
       white-space: nowrap;
     }
 
+    .mini-btn.active {
+      background: var(--gold);
+      color: #0b0b0e;
+      font-weight: 700;
+    }
+
     .mini-btn:disabled {
       opacity: 0.38;
       cursor: not-allowed;
@@ -294,7 +300,7 @@
       padding: 0;
     }
 
-    .transform-box, .text-style-box, .export-box {
+    .transform-box, .text-style-box, .export-box, .bg-box {
       border: 1px solid rgba(255, 255, 255, 0.09);
       background: rgba(0, 0, 0, 0.22);
       border-radius: 14px;
@@ -302,6 +308,11 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+    }
+
+    .bg-box {
+      border-color: rgba(212, 175, 55, 0.24);
+      background: rgba(212, 175, 55, 0.03);
     }
 
     .text-style-box {
@@ -400,7 +411,7 @@
     <div class="card">
       <div class="stage-top">
         <span class="brand-tag">CUSTOM GIFT STUDIO • 3D MUG</span>
-        <span class="pill-badge">AUTO-CLIPPED SAFE ZONE + 300 DPI EXPORT</span>
+        <span class="pill-badge">BG REMOVER + 300 DPI + 15S SPIN</span>
       </div>
 
       <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
@@ -416,13 +427,13 @@
       </div>
     </div>
 
-    <!-- Right: Photo Upload, Text, Transform & Production Exports -->
+    <!-- Right: Photo Upload, BG Remover, Text, Transform & Exports -->
     <div class="card controls">
       <div>
         <span class="pill-badge">PRODUCTION-READY STUDIO</span>
         <h1>Custom Photo &amp; Message Mug</h1>
         <p class="desc">
-          Upload photos and custom text—anything outside the printable area near the handle and rims is automatically masked so your preview matches the final print.
+          Upload logos or photos, remove unwanted outer backgrounds cleanly in one click, add text, and export mirrored 300 DPI print sheets or 15s 360° videos.
         </p>
         <div class="price-row">
           <span class="price">₹349</span>
@@ -431,12 +442,25 @@
       </div>
 
       <div>
-        <span class="label">1. Add Photo(s)</span>
+        <span class="label">1. Add Photo / Logo(s)</span>
         <label class="upload-box" for="photoInput">
-          <strong>+ Upload Photo(s) (JPG / PNG / WebP)</strong>
-          <span>Select one or multiple photos to place on the mug</span>
+          <strong>+ Upload Photo or Logo (JPG / PNG / WebP)</strong>
+          <span>Select one or multiple files to place on the mug</span>
           <input type="file" id="photoInput" accept="image/*" multiple style="display:none;" />
         </label>
+      </div>
+
+      <!-- Background Remover Box (Shown when a Photo Layer is selected) -->
+      <div class="bg-box" id="bgRemoveBox" style="display:none;">
+        <div class="transform-header">
+          <strong style="font-size:12.5px; color:var(--gold-bright);">Outer Background Remover</strong>
+          <button class="mini-btn" id="toggleBgBtn">Remove BG: OFF</button>
+        </div>
+        <div class="slider-line" id="toleranceRow" style="display:none;">
+          <span>Tolerance</span>
+          <input type="range" id="bgToleranceSlider" min="10" max="90" value="36" />
+          <span class="slider-val" id="bgToleranceVal">36</span>
+        </div>
       </div>
 
       <div>
@@ -596,6 +620,146 @@
       ctx.closePath();
     }
 
+    // Client-side outer background remover using edge-seeded flood fill
+    // Keeps inner light/cream details inside logos/badges intact while removing outer card/bg
+    function buildCutoutCanvas(img, tolerance) {
+      const maxDim = 1024;
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.max(1, Math.round(w * ratio));
+        h = Math.max(1, Math.round(h * ratio));
+      }
+
+      const work = document.createElement("canvas");
+      work.width = w;
+      work.height = h;
+      const ctx = work.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      // Sample border pixels to estimate the dominant outer background RGB
+      const samples = [];
+      for (let x = 0; x < w; x += Math.max(1, Math.floor(w / 24))) {
+        samples.push([data[x * 4], data[x * 4 + 1], data[x * 4 + 2]]);
+        const botIdx = ((h - 1) * w + x) * 4;
+        samples.push([data[botIdx], data[botIdx + 1], data[botIdx + 2]]);
+      }
+      for (let y = 0; y < h; y += Math.max(1, Math.floor(h / 24))) {
+        const leftIdx = (y * w) * 4;
+        const rightIdx = (y * w + (w - 1)) * 4;
+        samples.push([data[leftIdx], data[leftIdx + 1], data[leftIdx + 2]]);
+        samples.push([data[rightIdx], data[rightIdx + 1], data[rightIdx + 2]]);
+      }
+
+      let rSum = 0, gSum = 0, bSum = 0;
+      samples.forEach(([r, g, b]) => { rSum += r; gSum += g; bSum += b; });
+      const bgR = rSum / samples.length;
+      const bgG = gSum / samples.length;
+      const bgB = bSum / samples.length;
+
+      const maxDist = (tolerance / 100) * 441.67;
+      const visited = new Uint8Array(w * h);
+      const queue = new Int32Array(w * h);
+      let head = 0, tail = 0;
+
+      function colorDist(idx) {
+        const dr = data[idx] - bgR;
+        const dg = data[idx + 1] - bgG;
+        const db = data[idx + 2] - bgB;
+        return Math.sqrt(dr * dr + dg * dg + db * db);
+      }
+
+      // Seed flood fill from all border pixels
+      for (let x = 0; x < w; x++) {
+        const topP = x;
+        const botP = (h - 1) * w + x;
+        if (!visited[topP] && colorDist(topP * 4) <= maxDist) {
+          visited[topP] = 1;
+          queue[tail++] = topP;
+        }
+        if (!visited[botP] && colorDist(botP * 4) <= maxDist) {
+          visited[botP] = 1;
+          queue[tail++] = botP;
+        }
+      }
+      for (let y = 0; y < h; y++) {
+        const leftP = y * w;
+        const rightP = y * w + (w - 1);
+        if (!visited[leftP] && colorDist(leftP * 4) <= maxDist) {
+          visited[leftP] = 1;
+          queue[tail++] = leftP;
+        }
+        if (!visited[rightP] && colorDist(rightP * 4) <= maxDist) {
+          visited[rightP] = 1;
+          queue[tail++] = rightP;
+        }
+      }
+
+      while (head < tail) {
+        const p = queue[head++];
+        const x = p % w;
+        const y = (p - x) / w;
+        data[p * 4 + 3] = 0;
+
+        if (x > 0) {
+          const n = p - 1;
+          if (!visited[n] && colorDist(n * 4) <= maxDist) {
+            visited[n] = 1;
+            queue[tail++] = n;
+          }
+        }
+        if (x < w - 1) {
+          const n = p + 1;
+          if (!visited[n] && colorDist(n * 4) <= maxDist) {
+            visited[n] = 1;
+            queue[tail++] = n;
+          }
+        }
+        if (y > 0) {
+          const n = p - w;
+          if (!visited[n] && colorDist(n * 4) <= maxDist) {
+            visited[n] = 1;
+            queue[tail++] = n;
+          }
+        }
+        if (y < h - 1) {
+          const n = p + w;
+          if (!visited[n] && colorDist(n * 4) <= maxDist) {
+            visited[n] = 1;
+            queue[tail++] = n;
+          }
+        }
+      }
+
+      // Soften border pixels adjacent to removed background for clean edges
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const p = y * w + x;
+          const idx = p * 4;
+          if (data[idx + 3] === 0) continue;
+          const d = colorDist(idx);
+          if (d <= maxDist * 1.25) {
+            const hasTransparentNeighbor =
+              data[(p - 1) * 4 + 3] === 0 ||
+              data[(p + 1) * 4 + 3] === 0 ||
+              data[(p - w) * 4 + 3] === 0 ||
+              data[(p + w) * 4 + 3] === 0;
+            if (hasTransparentNeighbor) {
+              const ratio = Math.max(0.15, Math.min(0.85, (d - maxDist * 0.65) / (maxDist * 0.6)));
+              data[idx + 3] = Math.round(255 * ratio);
+            }
+          }
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      return work;
+    }
+
     try {
       const width = Math.max(300, container.clientWidth);
       const height = Math.max(300, container.clientHeight);
@@ -743,6 +907,9 @@
           name: "Sample Photo",
           type: "placeholder",
           img: null,
+          cutoutCanvas: null,
+          removeBg: false,
+          bgTolerance: 36,
           text: "",
           fontFamily: "Georgia, serif",
           fontColor: "#1c1917",
@@ -802,15 +969,20 @@
           ctx.font = "22px sans-serif";
           ctx.fillText("Move, scale & 360° rotate", 0, 30);
         } else if (layer.type === "photo" && layer.img) {
+          const source = layer.removeBg && layer.cutoutCanvas ? layer.cutoutCanvas : layer.img;
+          const srcW = source.width || layer.img.naturalWidth || layer.img.width;
+          const srcH = source.height || layer.img.naturalHeight || layer.img.height;
           const baseW = 460;
-          const ratio = layer.img.height / layer.img.width;
+          const ratio = srcH / srcW;
           const w = baseW;
           const h = Math.min(620, Math.max(240, baseW * ratio));
 
-          ctx.beginPath();
-          roundRectPath(ctx, -w / 2, -h / 2, w, h, 22);
-          ctx.clip();
-          ctx.drawImage(layer.img, -w / 2, -h / 2, w, h);
+          if (!layer.removeBg) {
+            ctx.beginPath();
+            roundRectPath(ctx, -w / 2, -h / 2, w, h, 22);
+            ctx.clip();
+          }
+          ctx.drawImage(source, -w / 2, -h / 2, w, h);
         } else if (layer.type === "text") {
           const weight = layer.fontWeight || "700";
           const family = layer.fontFamily || "Georgia, serif";
@@ -825,7 +997,6 @@
       }
 
       function drawDesignOntoContext(targetCtx, W, H, safeMargin, safeTop) {
-        // Fill full mug surface with ceramic base color
         targetCtx.fillStyle = state.mugColorHex;
         targetCtx.fillRect(0, 0, W, H);
 
@@ -835,7 +1006,6 @@
         const safeHeight = H - safeTop * 2;
         const unitScale = H / TEX_H;
 
-        // Hard clip to the printable safe zone so anything outside is invisible
         targetCtx.save();
         targetCtx.beginPath();
         targetCtx.rect(safeLeft, safeTop, safeWidth, safeHeight);
@@ -969,6 +1139,11 @@
       const activeLayerTitle = document.getElementById("activeLayerTitle");
       const bringForwardBtn = document.getElementById("bringForwardBtn");
       const sendBackwardBtn = document.getElementById("sendBackwardBtn");
+      const bgRemoveBox = document.getElementById("bgRemoveBox");
+      const toggleBgBtn = document.getElementById("toggleBgBtn");
+      const toleranceRow = document.getElementById("toleranceRow");
+      const bgToleranceSlider = document.getElementById("bgToleranceSlider");
+      const bgToleranceVal = document.getElementById("bgToleranceVal");
       const textStyleBox = document.getElementById("textStyleBox");
       const editSelectedTextInput = document.getElementById("editSelectedTextInput");
       const fontFamilySelect = document.getElementById("fontFamilySelect");
@@ -1005,8 +1180,20 @@
 
         if (!active) {
           activeLayerTitle.textContent = "No active layer";
+          bgRemoveBox.style.display = "none";
           textStyleBox.style.display = "none";
           return;
+        }
+
+        if (active.type === "photo" && active.img) {
+          bgRemoveBox.style.display = "flex";
+          toggleBgBtn.textContent = active.removeBg ? "Remove BG: ON" : "Remove BG: OFF";
+          toggleBgBtn.classList.toggle("active", Boolean(active.removeBg));
+          toleranceRow.style.display = active.removeBg ? "grid" : "none";
+          bgToleranceSlider.value = active.bgTolerance || 36;
+          bgToleranceVal.textContent = String(active.bgTolerance || 36);
+        } else {
+          bgRemoveBox.style.display = "none";
         }
 
         if (active.type === "text") {
@@ -1048,6 +1235,30 @@
         yVal.textContent = `${yPos}`;
         rotVal.textContent = `${deg}°`;
       }
+
+      // Toggle Outer Background Removal on Selected Photo Layer
+      toggleBgBtn.addEventListener("click", () => {
+        const active = getSelectedLayer();
+        if (!active || active.type !== "photo" || !active.img) return;
+        active.removeBg = !active.removeBg;
+        if (active.removeBg && !active.cutoutCanvas) {
+          active.cutoutCanvas = buildCutoutCanvas(active.img, active.bgTolerance || 36);
+        }
+        renderMug();
+        statusBar.textContent = active.removeBg
+          ? `Removed outer background for "${active.name}" — adjust Tolerance if needed.`
+          : `Restored original background for "${active.name}".`;
+      });
+
+      bgToleranceSlider.addEventListener("input", () => {
+        const active = getSelectedLayer();
+        if (!active || active.type !== "photo" || !active.img) return;
+        active.bgTolerance = parseInt(bgToleranceSlider.value, 10) || 36;
+        if (active.removeBg) {
+          active.cutoutCanvas = buildCutoutCanvas(active.img, active.bgTolerance);
+        }
+        renderMug();
+      });
 
       editSelectedTextInput.addEventListener("input", () => {
         const active = getSelectedLayer();
@@ -1188,6 +1399,9 @@
                 name: file.name.replace(/\.[^/.]+$/, "").slice(0, 14) || `Photo ${id}`,
                 type: "photo",
                 img,
+                cutoutCanvas: null,
+                removeBg: false,
+                bgTolerance: 36,
                 text: "",
                 fontFamily: "Georgia, serif",
                 fontColor: state.defaultTextColor,
@@ -1201,7 +1415,7 @@
               mugGroup.rotation.y = 0;
               renderMug();
               if (i === files.length - 1) {
-                statusBar.textContent = `Added ${files.length} photo(s).`;
+                statusBar.textContent = `Added ${files.length} photo(s) — tap "Remove BG: OFF" to strip outer background.`;
               }
             };
             img.src = ev.target.result;
@@ -1224,6 +1438,9 @@
           name: val.slice(0, 14),
           type: "text",
           img: null,
+          cutoutCanvas: null,
+          removeBg: false,
+          bgTolerance: 36,
           text: val,
           fontFamily: "Georgia, serif",
           fontColor: state.defaultTextColor,
@@ -1272,7 +1489,8 @@
             if (l.type === "text") {
               return `#${idx + 1} Text "${l.text}" (${l.fontColor}, wt ${l.fontWeight}, ${Math.round(l.scale * 100)}%)`;
             }
-            return `#${idx + 1} ${l.name} (${Math.round(l.scale * 100)}%, ${l.rotDeg}°)`;
+            const bgTag = l.removeBg ? ", BG removed" : "";
+            return `#${idx + 1} ${l.name} (${Math.round(l.scale * 100)}%, ${l.rotDeg}°${bgTag})`;
           })
           .join(", ");
         const msg = encodeURIComponent(
@@ -1318,7 +1536,7 @@
       });
 
       renderMug();
-      statusBar.textContent = "Ready — outer handle/rim area is automatically masked.";
+      statusBar.textContent = "Ready — outer background remover is active for uploaded photos/logos.";
 
       function animate() {
         requestAnimationFrame(animate);
