@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Custom Photo Mug Studio — FHD 15s Spin &amp; 300 DPI Export</title>
+  <title>3D Custom Photo Mug Studio — MP4 FHD 15s Spin &amp; 300 DPI Export</title>
   <style>
     :root {
       --bg: #0b0b0e;
@@ -413,11 +413,10 @@
 </head>
 <body>
   <div class="app">
-    <!-- Left: Interactive 3D Ceramic Mug Viewport -->
     <div class="card">
       <div class="stage-top">
         <span class="brand-tag">CUSTOM GIFT STUDIO • 3D MUG</span>
-        <span class="pill-badge">FHD 1080P VIDEO + 300 DPI PRINT</span>
+        <span class="pill-badge">FHD MP4 VIDEO + 300 DPI PRINT</span>
       </div>
 
       <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
@@ -433,13 +432,12 @@
       </div>
     </div>
 
-    <!-- Right: Photo Upload, BG Remover, Text, Transform & Exports -->
     <div class="card controls">
       <div>
         <span class="pill-badge">PRODUCTION-READY STUDIO</span>
         <h1>Custom Photo &amp; Message Mug</h1>
         <p class="desc">
-          Upload logos or photos, remove unwanted outer backgrounds cleanly in one click, add text, and export mirrored 300 DPI print sheets or 15s FHD 360° videos.
+          Upload logos or photos, remove unwanted outer backgrounds cleanly in one click, add text, and export mirrored 300 DPI print sheets or 15s FHD .mp4 360° videos.
         </p>
         <div class="price-row">
           <span class="price">₹349</span>
@@ -456,7 +454,6 @@
         </label>
       </div>
 
-      <!-- Background Remover Box -->
       <div class="bg-box" id="bgRemoveBox" style="display:none;">
         <div class="transform-header">
           <strong style="font-size:12.5px; color:var(--gold-bright);">Outer Background Remover</strong>
@@ -488,7 +485,6 @@
         <div class="row-pills" id="layerList"></div>
       </div>
 
-      <!-- Typography Controls -->
       <div class="text-style-box" id="textStyleBox" style="display:none;">
         <span class="label" style="margin-bottom:2px; color:var(--gold-bright);">Text Font, Color &amp; Thickness</span>
 
@@ -530,7 +526,6 @@
         </div>
       </div>
 
-      <!-- Position, Scale, Rotation & Layer Depth -->
       <div class="transform-box">
         <div class="transform-header">
           <strong style="font-size:12.5px; color:var(--gold-bright);" id="activeLayerTitle">Selected: Layer 1</strong>
@@ -579,7 +574,6 @@
         </div>
       </div>
 
-      <!-- Production & Sharing Exports -->
       <div class="export-box">
         <span class="label" style="margin-bottom:0; color:var(--gold-bright);">5. Production &amp; Preview Exports (₹0 Client-Side)</span>
         <div class="export-grid">
@@ -587,7 +581,7 @@
             🖨️ Sublimation Sheet<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">Mirrored • 200×85mm @ 300 DPI</span>
           </button>
           <button class="export-btn" id="exportLoopBtn">
-            🎬 15s FHD 360° Video<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">1920×1080 • Single Spin</span>
+            🎬 15s FHD .MP4 Spin<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">1920×1080 • WhatsApp Ready</span>
           </button>
         </div>
       </div>
@@ -759,6 +753,36 @@
 
       ctx.putImageData(imgData, 0, 0);
       return work;
+    }
+
+    let ffmpegInstance = null;
+
+    async function convertWebmBlobToMp4(webmBlob, onProgress) {
+      const { FFmpeg } = await import("https://esm.sh/@ffmpeg/ffmpeg@0.12.10");
+      const { toBlobURL, fetchFile } = await import("https://esm.sh/@ffmpeg/util@0.12.1");
+
+      if (!ffmpegInstance) {
+        ffmpegInstance = new FFmpeg();
+        const base = "https://esm.sh/@ffmpeg/core@0.12.6/dist/esm";
+        await ffmpegInstance.load({
+          coreURL: await toBlobURL(`${base}/ffmpeg-core.js`, "text/javascript"),
+          wasmURL: await toBlobURL(`${base}/ffmpeg-core.wasm`, "application/wasm")
+        });
+      }
+
+      if (onProgress) onProgress("Converting recording to WhatsApp-compatible .mp4...");
+      await ffmpegInstance.writeFile("/input.webm", await fetchFile(webmBlob));
+      await ffmpegInstance.exec([
+        "-i", "/input.webm",
+        "-c:v", "libx264",
+        "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart",
+        "-preset", "ultrafast",
+        "-crf", "22",
+        "/output.mp4"
+      ]);
+      const mp4Data = await ffmpegInstance.readFile("/output.mp4");
+      return new Blob([mp4Data.buffer], { type: "video/mp4" });
     }
 
     try {
@@ -1026,7 +1050,6 @@
         syncUI();
       }
 
-      // 1. Export Print-Ready Mirrored Sublimation PNG (2362 x 1004 px = 200mm x 85mm @ 300 DPI)
       document.getElementById("exportPrintBtn").addEventListener("click", () => {
         const cleanCanvas = document.createElement("canvas");
         cleanCanvas.width = EXPORT_W;
@@ -1064,7 +1087,6 @@
         }, "image/png");
       });
 
-      // 2. Export 15s FHD (1920x1080) Single 360° Spin Video
       let isRecordingLoop = false;
       const exportLoopBtn = document.getElementById("exportLoopBtn");
 
@@ -1076,6 +1098,16 @@
         camera.updateProjectionMatrix();
         renderer.setPixelRatio(curDpr);
         renderer.setSize(curW, curH, false);
+      }
+
+      function pickMp4MimeType() {
+        const candidates = [
+          "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+          "video/mp4;codecs=avc1",
+          "video/mp4"
+        ];
+        if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return null;
+        return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || null;
       }
 
       exportLoopBtn.addEventListener("click", () => {
@@ -1093,7 +1125,6 @@
         mugGroup.rotation.x = 0;
         mugGroup.rotation.y = 0;
 
-        // Render exact 1920x1080 Full HD frames into the WebGL canvas without changing UI layout
         const fhdW = 1920;
         const fhdH = 1080;
         camera.aspect = fhdW / fhdH;
@@ -1102,12 +1133,15 @@
         renderer.setSize(fhdW, fhdH, false);
         renderer.render(scene, camera);
 
+        const nativeMp4Type = pickMp4MimeType();
         const stream = renderer.domElement.captureStream(30);
-        const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-          ? "video/webm;codecs=vp9"
-          : "video/webm";
+        const recorderMime = nativeMp4Type || (
+          MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+            ? "video/webm;codecs=vp9"
+            : "video/webm"
+        );
         const recorder = new MediaRecorder(stream, {
-          mimeType,
+          mimeType: recorderMime,
           videoBitsPerSecond: 8_000_000
         });
 
@@ -1116,21 +1150,33 @@
           if (e.data && e.data.size > 0) chunks.push(e.data);
         };
 
-        recorder.onstop = () => {
-          const blob = new Blob(chunks, { type: mimeType });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = "Custom-3D-Mug-15s-FHD-1080p-360-Spin.webm";
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 5000);
-
+        recorder.onstop = async () => {
           mugGroup.rotation.y = 0;
           restorePreviewSize();
-          isRecordingLoop = false;
-          exportLoopBtn.disabled = false;
-          autoRotate = prevAutoRotate;
-          statusBar.textContent = "Downloaded 15s Full HD (1920×1080) single-spin 360° video.";
+
+          try {
+            const rawBlob = new Blob(chunks, { type: recorderMime });
+            const finalBlob = nativeMp4Type
+              ? new Blob(chunks, { type: "video/mp4" })
+              : await convertWebmBlobToMp4(rawBlob, (msg) => {
+                  statusBar.textContent = msg;
+                });
+
+            const url = URL.createObjectURL(finalBlob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "Custom-3D-Mug-15s-FHD-1080p-360-Spin.mp4";
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+            statusBar.textContent = "Downloaded 15s FHD (1920×1080) .mp4 video ready for WhatsApp.";
+          } catch (convErr) {
+            console.error(convErr);
+            statusBar.textContent = "MP4 conversion failed in browser — check connection for ffmpeg encoder.";
+          } finally {
+            isRecordingLoop = false;
+            exportLoopBtn.disabled = false;
+            autoRotate = prevAutoRotate;
+          }
         };
 
         recorder.start();
@@ -1555,7 +1601,7 @@
       });
 
       renderMug();
-      statusBar.textContent = "Ready — 15s 360° video exports at Full HD (1920×1080).";
+      statusBar.textContent = "Ready — 15s FHD export saves as .mp4 for WhatsApp sharing.";
 
       function animate() {
         requestAnimationFrame(animate);
