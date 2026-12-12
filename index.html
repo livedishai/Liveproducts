@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Custom Photo Mug Studio — Auto Background Remover</title>
+  <title>3D Custom Photo Mug Studio — FHD 15s Spin &amp; 300 DPI Export</title>
   <style>
     :root {
       --bg: #0b0b0e;
@@ -85,6 +85,12 @@
     }
 
     #canvasWrap:active { cursor: grabbing; }
+
+    #canvasWrap canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+    }
 
     .stage-controls {
       position: absolute;
@@ -411,7 +417,7 @@
     <div class="card">
       <div class="stage-top">
         <span class="brand-tag">CUSTOM GIFT STUDIO • 3D MUG</span>
-        <span class="pill-badge">BG REMOVER + 300 DPI + 15S SPIN</span>
+        <span class="pill-badge">FHD 1080P VIDEO + 300 DPI PRINT</span>
       </div>
 
       <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
@@ -433,7 +439,7 @@
         <span class="pill-badge">PRODUCTION-READY STUDIO</span>
         <h1>Custom Photo &amp; Message Mug</h1>
         <p class="desc">
-          Upload logos or photos, remove unwanted outer backgrounds cleanly in one click, add text, and export mirrored 300 DPI print sheets or 15s 360° videos.
+          Upload logos or photos, remove unwanted outer backgrounds cleanly in one click, add text, and export mirrored 300 DPI print sheets or 15s FHD 360° videos.
         </p>
         <div class="price-row">
           <span class="price">₹349</span>
@@ -450,7 +456,7 @@
         </label>
       </div>
 
-      <!-- Background Remover Box (Shown when a Photo Layer is selected) -->
+      <!-- Background Remover Box -->
       <div class="bg-box" id="bgRemoveBox" style="display:none;">
         <div class="transform-header">
           <strong style="font-size:12.5px; color:var(--gold-bright);">Outer Background Remover</strong>
@@ -581,7 +587,7 @@
             🖨️ Sublimation Sheet<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">Mirrored • 200×85mm @ 300 DPI</span>
           </button>
           <button class="export-btn" id="exportLoopBtn">
-            🎬 15s Single 360° Spin<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">Clean Preview • Ready to Share</span>
+            🎬 15s FHD 360° Video<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">1920×1080 • Single Spin</span>
           </button>
         </div>
       </div>
@@ -620,8 +626,6 @@
       ctx.closePath();
     }
 
-    // Client-side outer background remover using edge-seeded flood fill
-    // Keeps inner light/cream details inside logos/badges intact while removing outer card/bg
     function buildCutoutCanvas(img, tolerance) {
       const maxDim = 1024;
       let w = img.naturalWidth || img.width;
@@ -641,7 +645,6 @@
       const imgData = ctx.getImageData(0, 0, w, h);
       const data = imgData.data;
 
-      // Sample border pixels to estimate the dominant outer background RGB
       const samples = [];
       for (let x = 0; x < w; x += Math.max(1, Math.floor(w / 24))) {
         samples.push([data[x * 4], data[x * 4 + 1], data[x * 4 + 2]]);
@@ -673,7 +676,6 @@
         return Math.sqrt(dr * dr + dg * dg + db * db);
       }
 
-      // Seed flood fill from all border pixels
       for (let x = 0; x < w; x++) {
         const topP = x;
         const botP = (h - 1) * w + x;
@@ -735,7 +737,6 @@
         }
       }
 
-      // Soften border pixels adjacent to removed background for clean edges
       for (let y = 1; y < h - 1; y++) {
         for (let x = 1; x < w - 1; x++) {
           const p = y * w + x;
@@ -763,6 +764,7 @@
     try {
       const width = Math.max(300, container.clientWidth);
       const height = Math.max(300, container.clientHeight);
+      const defaultDpr = Math.min(window.devicePixelRatio || 1, 2);
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
@@ -775,8 +777,8 @@
         preserveDrawingBuffer: true
       });
       renderer.setClearColor(0x111018, 1);
-      renderer.setSize(width, height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(defaultDpr);
+      renderer.setSize(width, height, false);
       renderer.shadowMap.enabled = true;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.1;
@@ -1062,9 +1064,19 @@
         }, "image/png");
       });
 
-      // 2. Export 15s Single 360° Spin Video
+      // 2. Export 15s FHD (1920x1080) Single 360° Spin Video
       let isRecordingLoop = false;
       const exportLoopBtn = document.getElementById("exportLoopBtn");
+
+      function restorePreviewSize() {
+        const curW = Math.max(300, container.clientWidth);
+        const curH = Math.max(300, container.clientHeight);
+        const curDpr = Math.min(window.devicePixelRatio || 1, 2);
+        camera.aspect = curW / curH;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(curDpr);
+        renderer.setSize(curW, curH, false);
+      }
 
       exportLoopBtn.addEventListener("click", () => {
         if (isRecordingLoop) return;
@@ -1081,13 +1093,22 @@
         mugGroup.rotation.x = 0;
         mugGroup.rotation.y = 0;
 
+        // Render exact 1920x1080 Full HD frames into the WebGL canvas without changing UI layout
+        const fhdW = 1920;
+        const fhdH = 1080;
+        camera.aspect = fhdW / fhdH;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(1);
+        renderer.setSize(fhdW, fhdH, false);
+        renderer.render(scene, camera);
+
         const stream = renderer.domElement.captureStream(30);
         const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
           ? "video/webm;codecs=vp9"
           : "video/webm";
         const recorder = new MediaRecorder(stream, {
           mimeType,
-          videoBitsPerSecond: 4_500_000
+          videoBitsPerSecond: 8_000_000
         });
 
         const chunks = [];
@@ -1100,14 +1121,16 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = "Custom-3D-Mug-15s-Single-360-Spin.webm";
+          a.download = "Custom-3D-Mug-15s-FHD-1080p-360-Spin.webm";
           a.click();
           setTimeout(() => URL.revokeObjectURL(url), 5000);
 
+          mugGroup.rotation.y = 0;
+          restorePreviewSize();
           isRecordingLoop = false;
           exportLoopBtn.disabled = false;
           autoRotate = prevAutoRotate;
-          statusBar.textContent = "Downloaded 15s single-spin 360° video.";
+          statusBar.textContent = "Downloaded 15s Full HD (1920×1080) single-spin 360° video.";
         };
 
         recorder.start();
@@ -1119,7 +1142,7 @@
           const elapsed = now - startTime;
           const t = Math.min(1, elapsed / durationMs);
           const remainingSec = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
-          statusBar.textContent = `Recording 15s single 360° spin... ${remainingSec}s left`;
+          statusBar.textContent = `Recording 15s FHD (1920×1080) 360° spin... ${remainingSec}s left`;
 
           mugGroup.rotation.y = t * Math.PI * 2;
           renderer.render(scene, camera);
@@ -1236,7 +1259,6 @@
         rotVal.textContent = `${deg}°`;
       }
 
-      // Toggle Outer Background Removal on Selected Photo Layer
       toggleBgBtn.addEventListener("click", () => {
         const active = getSelectedLayer();
         if (!active || active.type !== "photo" || !active.img) return;
@@ -1528,15 +1550,12 @@
       }, { passive: false });
 
       window.addEventListener("resize", () => {
-        const w = Math.max(300, container.clientWidth);
-        const h = Math.max(300, container.clientHeight);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
+        if (isRecordingLoop) return;
+        restorePreviewSize();
       });
 
       renderMug();
-      statusBar.textContent = "Ready — outer background remover is active for uploaded photos/logos.";
+      statusBar.textContent = "Ready — 15s 360° video exports at Full HD (1920×1080).";
 
       function animate() {
         requestAnimationFrame(animate);
