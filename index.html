@@ -94,6 +94,7 @@
       gap: 8px;
       flex-wrap: wrap;
       justify-content: flex-end;
+      z-index: 3;
     }
 
     .stage-btn {
@@ -562,7 +563,7 @@
         </div>
       </div>
 
-      <div class="status" id="statusBar">Ready — design your mug or export print-ready &amp; 15s 360° loop files.</div>
+      <div class="status" id="statusBar">Initializing 3D mug viewport...</div>
 
       <button class="cta" id="orderBtn">Order Custom Mug on WhatsApp</button>
     </div>
@@ -582,427 +583,766 @@
     const container = document.getElementById("canvasWrap");
     const statusBar = document.getElementById("statusBar");
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(
-      36,
-      container.clientWidth / container.clientHeight,
-      0.1,
-      100
-    );
-    camera.position.set(0, 0.95, 3.35);
-    camera.lookAt(0, 0.58, 0);
-
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: false,
-      preserveDrawingBuffer: true
-    });
-    renderer.setClearColor(0x111018, 1);
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
-    container.appendChild(renderer.domElement);
-
-    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-    const keyLight = new THREE.DirectionalLight(0xfff8eb, 1.85);
-    keyLight.position.set(2.8, 4.2, 3.2);
-    keyLight.castShadow = true;
-    scene.add(keyLight);
-
-    const fillLight = new THREE.DirectionalLight(0xd4af37, 0.7);
-    fillLight.position.set(-3, 2, -2.5);
-    scene.add(fillLight);
-
-    const coaster = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.75, 0.82, 0.05, 64),
-      new THREE.MeshStandardMaterial({ color: 0x1a1724, roughness: 0.45, metalness: 0.5 })
-    );
-    coaster.position.y = 0.025;
-    coaster.receiveShadow = true;
-    scene.add(coaster);
-
-    // High-res 300 DPI equivalent print canvas: 2362 x 1004 px (200mm x 85mm at 300 DPI)
-    const PRINT_W = 2362;
-    const PRINT_H = 1004;
-    const SAFE_MARGIN = 355;
-
-    const printCanvas = document.createElement("canvas");
-    printCanvas.width = PRINT_W;
-    printCanvas.height = PRINT_H;
-    const pCtx = printCanvas.getContext("2d");
-
-    const wrapTexture = new THREE.CanvasTexture(printCanvas);
-    wrapTexture.colorSpace = THREE.SRGBColorSpace;
-    wrapTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-
-    const outerPrintMat = new THREE.MeshStandardMaterial({
-      map: wrapTexture,
-      roughness: 0.18,
-      metalness: 0.04
-    });
-
-    const ceramicBodyMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#f8f8f6"),
-      roughness: 0.18,
-      metalness: 0.04
-    });
-
-    const mugGroup = new THREE.Group();
-    mugGroup.position.y = 0.05;
-    scene.add(mugGroup);
-
-    const mugRadius = 0.44;
-    const mugHeight = 1.04;
-    const wallThickness = 0.036;
-
-    const outerWallGeo = new THREE.CylinderGeometry(mugRadius, mugRadius, mugHeight, 72, 1, true);
-    outerWallGeo.rotateY(Math.PI / 2);
-    const outerWall = new THREE.Mesh(outerWallGeo, outerPrintMat);
-    outerWall.position.y = mugHeight / 2;
-    outerWall.castShadow = true;
-    mugGroup.add(outerWall);
-
-    const innerRadius = mugRadius - wallThickness;
-    const innerWallGeo = new THREE.CylinderGeometry(
-      innerRadius,
-      innerRadius,
-      mugHeight - 0.06,
-      72,
-      1,
-      true
-    );
-    innerWallGeo.scale(-1, 1, 1);
-    const innerWall = new THREE.Mesh(innerWallGeo, ceramicBodyMat);
-    innerWall.position.y = mugHeight / 2 + 0.03;
-    mugGroup.add(innerWall);
-
-    const lipGeo = new THREE.TorusGeometry(
-      mugRadius - wallThickness / 2,
-      wallThickness / 2,
-      20,
-      72
-    );
-    lipGeo.rotateX(Math.PI / 2);
-    const lipMesh = new THREE.Mesh(lipGeo, ceramicBodyMat);
-    lipMesh.position.y = mugHeight;
-    mugGroup.add(lipMesh);
-
-    const innerFloor = new THREE.Mesh(
-      new THREE.CircleGeometry(innerRadius, 64),
-      ceramicBodyMat
-    );
-    innerFloor.rotation.x = -Math.PI / 2;
-    innerFloor.position.y = 0.06;
-    mugGroup.add(innerFloor);
-
-    const outerBottom = new THREE.Mesh(
-      new THREE.CylinderGeometry(mugRadius, mugRadius * 0.96, 0.06, 64),
-      ceramicBodyMat
-    );
-    outerBottom.position.y = 0.03;
-    mugGroup.add(outerBottom);
-
-    const handleCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(mugRadius - 0.02, 0.84, 0),
-      new THREE.Vector3(mugRadius + 0.24, 0.86, 0),
-      new THREE.Vector3(mugRadius + 0.31, 0.52, 0),
-      new THREE.Vector3(mugRadius + 0.24, 0.18, 0),
-      new THREE.Vector3(mugRadius - 0.02, 0.20, 0)
-    ]);
-    const handleMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(handleCurve, 44, 0.048, 20, false),
-      ceramicBodyMat
-    );
-    handleMesh.castShadow = true;
-    mugGroup.add(handleMesh);
-
-    let nextLayerId = 1;
-
-    function createPlaceholderLayer() {
-      return {
-        id: nextLayerId++,
-        name: "Sample Photo",
-        type: "placeholder",
-        img: null,
-        text: "",
-        fontFamily: "Georgia, serif",
-        fontColor: "#1c1917",
-        fontWeight: "700",
-        nx: 0.25,
-        ny: 0,
-        scale: 1.0,
-        rotDeg: 0
-      };
-    }
-
-    const initialLayer = createPlaceholderLayer();
-    const state = {
-      layers: [initialLayer],
-      selectedId: initialLayer.id,
-      mugColorHex: "#f8f8f6",
-      defaultTextColor: "#1c1917",
-      mugColorName: "Classic White",
-      showGuide: false
-    };
-
-    function getSelectedLayer() {
-      return state.layers.find((l) => l.id === state.selectedId) || state.layers[0] || null;
-    }
-
-    function drawLayerItem(ctx, layer, safeLeft, safeWidth, H) {
-      const safeCenterX = safeLeft + safeWidth * 0.5;
-      const safeCenterY = H * 0.5;
-      const maxSpanX = safeWidth * 0.42;
-      const maxSpanY = H * 0.34;
-
-      const cx = safeCenterX + layer.nx * maxSpanX;
-      const cy = safeCenterY + layer.ny * maxSpanY;
-
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate((layer.rotDeg * Math.PI) / 180);
-      ctx.scale(layer.scale, layer.scale);
-
-      if (layer.type === "placeholder") {
-        const w = 510;
-        const h = 560;
-        ctx.beginPath();
-        ctx.roundRect(-w / 2, -h / 2, w, h, 28);
-        ctx.clip();
-
-        const grad = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
-        grad.addColorStop(0, "#d4af37");
-        grad.addColorStop(0.5, "#f3dc8b");
-        grad.addColorStop(1, "#b5851b");
-        ctx.fillStyle = grad;
-        ctx.fillRect(-w / 2, -h / 2, w, h);
-
-        ctx.fillStyle = "#18151c";
-        ctx.font = "bold 42px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("YOUR PHOTO", 0, -12);
-        ctx.font = "26px sans-serif";
-        ctx.fillText("300 DPI Sublimation Ready", 0, 34);
-      } else if (layer.type === "photo" && layer.img) {
-        const baseW = 530;
-        const ratio = layer.img.height / layer.img.width;
-        const w = baseW;
-        const h = Math.min(720, Math.max(280, baseW * ratio));
-
-        ctx.beginPath();
-        ctx.roundRect(-w / 2, -h / 2, w, h, 26);
-        ctx.clip();
-        ctx.drawImage(layer.img, -w / 2, -h / 2, w, h);
-      } else if (layer.type === "text") {
-        const weight = layer.fontWeight || "700";
-        const family = layer.fontFamily || "Georgia, serif";
-        ctx.fillStyle = layer.fontColor || state.defaultTextColor;
-        ctx.font = `${weight} 60px ${family}`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(layer.text, 0, 0);
-      }
-
-      ctx.restore();
-    }
-
-    function drawDesignOntoContext(targetCtx, includeGuide) {
-      const W = PRINT_W;
-      const H = PRINT_H;
-
-      targetCtx.fillStyle = state.mugColorHex;
-      targetCtx.fillRect(0, 0, W, H);
-
-      const safeLeft = SAFE_MARGIN;
-      const safeRight = W - SAFE_MARGIN;
-      const safeWidth = safeRight - safeLeft;
-
-      if (includeGuide) {
-        targetCtx.save();
-        targetCtx.strokeStyle = "#ef4444";
-        targetCtx.lineWidth = 7;
-        targetCtx.setLineDash([20, 14]);
-        targetCtx.strokeRect(safeLeft, 32, safeWidth, H - 64);
-        targetCtx.restore();
-      }
-
-      state.layers.forEach((layer) => {
-        drawLayerItem(targetCtx, layer, safeLeft, safeWidth, H);
-      });
-    }
-
-    function renderMug() {
-      drawDesignOntoContext(pCtx, state.showGuide);
-      wrapTexture.needsUpdate = true;
-      syncUI();
-    }
-
-    // 1. Export Print-Ready Mirrored Sublimation PNG (2362 x 1004 px = 200mm x 85mm @ 300 DPI)
-    document.getElementById("exportPrintBtn").addEventListener("click", () => {
-      const cleanCanvas = document.createElement("canvas");
-      cleanCanvas.width = PRINT_W;
-      cleanCanvas.height = PRINT_H;
-      const cleanCtx = cleanCanvas.getContext("2d");
-      drawDesignOntoContext(cleanCtx, false);
-
-      const mirrorCanvas = document.createElement("canvas");
-      mirrorCanvas.width = PRINT_W;
-      mirrorCanvas.height = PRINT_H;
-      const mCtx = mirrorCanvas.getContext("2d");
-
-      mCtx.fillStyle = "#ffffff";
-      mCtx.fillRect(0, 0, PRINT_W, PRINT_H);
-
-      mCtx.save();
-      mCtx.translate(PRINT_W, 0);
-      mCtx.scale(-1, 1);
-      mCtx.drawImage(cleanCanvas, 0, 0);
-      mCtx.restore();
-
-      mCtx.strokeStyle = "rgba(0,0,0,0.22)";
-      mCtx.lineWidth = 2;
-      mCtx.strokeRect(1, 1, PRINT_W - 2, PRINT_H - 2);
-
-      mirrorCanvas.toBlob((blob) => {
-        if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `Sublimation-Mug-200x85mm-300DPI-MIRRORED.png`;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-        statusBar.textContent = "Downloaded mirrored 300 DPI sublimation sheet (2362×1004 px / 200×85 mm).";
-      }, "image/png");
-    });
-
-    // 2. Export Seamless 15-Second 360° Loop Video (3 full rotations @ 5s per turn)
-    let isRecordingLoop = false;
-    const exportLoopBtn = document.getElementById("exportLoopBtn");
-
-    exportLoopBtn.addEventListener("click", () => {
-      if (isRecordingLoop) return;
-      if (typeof MediaRecorder === "undefined" || !renderer.domElement.captureStream) {
-        statusBar.textContent = "Video capture is not supported in this browser — try Chrome or Edge.";
+    function roundRectPath(ctx, x, y, w, h, r) {
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(x, y, w, h, r);
         return;
       }
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
 
-      isRecordingLoop = true;
-      exportLoopBtn.disabled = true;
-      const prevAutoRotate = autoRotate;
-      autoRotate = false;
+    try {
+      const width = Math.max(300, container.clientWidth);
+      const height = Math.max(300, container.clientHeight);
 
-      mugGroup.rotation.x = 0;
-      mugGroup.rotation.y = 0;
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
+      camera.position.set(0, 0.95, 3.35);
+      camera.lookAt(0, 0.58, 0);
 
-      const stream = renderer.domElement.captureStream(30);
-      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-        ? "video/webm;codecs=vp9"
-        : "video/webm";
-      const recorder = new MediaRecorder(stream, {
-        mimeType,
-        videoBitsPerSecond: 4_500_000
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: false,
+        preserveDrawingBuffer: true
+      });
+      renderer.setClearColor(0x111018, 1);
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.1;
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+      const keyLight = new THREE.DirectionalLight(0xfff8eb, 1.9);
+      keyLight.position.set(2.8, 4.2, 3.2);
+      keyLight.castShadow = true;
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xd4af37, 0.75);
+      fillLight.position.set(-3, 2, -2.5);
+      scene.add(fillLight);
+
+      const coaster = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.75, 0.82, 0.05, 64),
+        new THREE.MeshStandardMaterial({ color: 0x1a1724, roughness: 0.45, metalness: 0.5 })
+      );
+      coaster.position.y = 0.025;
+      coaster.receiveShadow = true;
+      scene.add(coaster);
+
+      // Live 3D wrap canvas + exact 300 DPI sublimation export dimensions (2362 x 1004 px = 200mm x 85mm)
+      const TEX_W = 2048;
+      const TEX_H = 860;
+      const SAFE_MARGIN_TEX = 310;
+      const EXPORT_W = 2362;
+      const EXPORT_H = 1004;
+      const SAFE_MARGIN_EXP = 355;
+
+      const printCanvas = document.createElement("canvas");
+      printCanvas.width = TEX_W;
+      printCanvas.height = TEX_H;
+      const pCtx = printCanvas.getContext("2d");
+
+      const wrapTexture = new THREE.CanvasTexture(printCanvas);
+      wrapTexture.colorSpace = THREE.SRGBColorSpace;
+      wrapTexture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+
+      const outerPrintMat = new THREE.MeshStandardMaterial({
+        map: wrapTexture,
+        roughness: 0.18,
+        metalness: 0.04
       });
 
-      const chunks = [];
-      recorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) chunks.push(e.data);
-      };
+      const ceramicBodyMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color("#f8f8f6"),
+        roughness: 0.18,
+        metalness: 0.04
+      });
 
-      recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: mimeType });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "Custom-3D-Mug-15s-360-Loop.webm";
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      const mugGroup = new THREE.Group();
+      mugGroup.position.y = 0.05;
+      scene.add(mugGroup);
 
-        isRecordingLoop = false;
-        exportLoopBtn.disabled = false;
-        autoRotate = prevAutoRotate;
-        statusBar.textContent = "Downloaded 15s seamless 360° loop video (Custom-3D-Mug-15s-360-Loop.webm).";
-      };
+      const mugRadius = 0.44;
+      const mugHeight = 1.04;
+      const wallThickness = 0.036;
 
-      recorder.start();
+      const outerWallGeo = new THREE.CylinderGeometry(mugRadius, mugRadius, mugHeight, 72, 1, true);
+      outerWallGeo.rotateY(Math.PI / 2);
+      const outerWall = new THREE.Mesh(outerWallGeo, outerPrintMat);
+      outerWall.position.y = mugHeight / 2;
+      outerWall.castShadow = true;
+      mugGroup.add(outerWall);
 
-      const durationMs = 15000;
-      const rotations = 3; // 3 full 360° turns over 15s (5s per turn) -> ends cleanly at 0 rad
-      const startTime = performance.now();
+      const innerRadius = mugRadius - wallThickness;
+      const innerWallGeo = new THREE.CylinderGeometry(
+        innerRadius,
+        innerRadius,
+        mugHeight - 0.06,
+        72,
+        1,
+        true
+      );
+      innerWallGeo.scale(-1, 1, 1);
+      const innerWall = new THREE.Mesh(innerWallGeo, ceramicBodyMat);
+      innerWall.position.y = mugHeight / 2 + 0.03;
+      mugGroup.add(innerWall);
 
-      function stepLoop(now) {
-        const elapsed = now - startTime;
-        const t = Math.min(1, elapsed / durationMs);
-        const remainingSec = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
-        statusBar.textContent = `Recording 15s 360° loop video... ${remainingSec}s remaining`;
+      const lipGeo = new THREE.TorusGeometry(
+        mugRadius - wallThickness / 2,
+        wallThickness / 2,
+        20,
+        72
+      );
+      lipGeo.rotateX(Math.PI / 2);
+      const lipMesh = new THREE.Mesh(lipGeo, ceramicBodyMat);
+      lipMesh.position.y = mugHeight;
+      mugGroup.add(lipMesh);
 
-        mugGroup.rotation.y = t * Math.PI * 2 * rotations;
-        renderer.render(scene, camera);
+      const innerFloor = new THREE.Mesh(
+        new THREE.CircleGeometry(innerRadius, 64),
+        ceramicBodyMat
+      );
+      innerFloor.rotation.x = -Math.PI / 2;
+      innerFloor.position.y = 0.06;
+      mugGroup.add(innerFloor);
 
-        if (t < 1) {
-          requestAnimationFrame(stepLoop);
-        } else {
-          mugGroup.rotation.y = 0;
-          recorder.stop();
-        }
+      const outerBottom = new THREE.Mesh(
+        new THREE.CylinderGeometry(mugRadius, mugRadius * 0.96, 0.06, 64),
+        ceramicBodyMat
+      );
+      outerBottom.position.y = 0.03;
+      mugGroup.add(outerBottom);
+
+      const handleCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(mugRadius - 0.02, 0.84, 0),
+        new THREE.Vector3(mugRadius + 0.24, 0.86, 0),
+        new THREE.Vector3(mugRadius + 0.31, 0.52, 0),
+        new THREE.Vector3(mugRadius + 0.24, 0.18, 0),
+        new THREE.Vector3(mugRadius - 0.02, 0.20, 0)
+      ]);
+      const handleMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(handleCurve, 44, 0.048, 20, false),
+        ceramicBodyMat
+      );
+      handleMesh.castShadow = true;
+      mugGroup.add(handleMesh);
+
+      let nextLayerId = 1;
+
+      function createPlaceholderLayer() {
+        return {
+          id: nextLayerId++,
+          name: "Sample Photo",
+          type: "placeholder",
+          img: null,
+          text: "",
+          fontFamily: "Georgia, serif",
+          fontColor: "#1c1917",
+          fontWeight: "700",
+          nx: 0.25,
+          ny: 0,
+          scale: 1.0,
+          rotDeg: 0
+        };
       }
-      requestAnimationFrame(stepLoop);
-    });
 
-    const layerListEl = document.getElementById("layerList");
-    const layerCountLabel = document.getElementById("layerCountLabel");
-    const activeLayerTitle = document.getElementById("activeLayerTitle");
-    const bringForwardBtn = document.getElementById("bringForwardBtn");
-    const sendBackwardBtn = document.getElementById("sendBackwardBtn");
-    const textStyleBox = document.getElementById("textStyleBox");
-    const editSelectedTextInput = document.getElementById("editSelectedTextInput");
-    const fontFamilySelect = document.getElementById("fontFamilySelect");
-    const customFontColor = document.getElementById("customFontColor");
-    const scaleSlider = document.getElementById("scaleSlider");
-    const xSlider = document.getElementById("xSlider");
-    const ySlider = document.getElementById("ySlider");
-    const rotSlider = document.getElementById("rotSlider");
-    const scaleVal = document.getElementById("scaleVal");
-    const xVal = document.getElementById("xVal");
-    const yVal = document.getElementById("yVal");
-    const rotVal = document.getElementById("rotVal");
+      const initialLayer = createPlaceholderLayer();
+      const state = {
+        layers: [initialLayer],
+        selectedId: initialLayer.id,
+        mugColorHex: "#f8f8f6",
+        defaultTextColor: "#1c1917",
+        mugColorName: "Classic White",
+        showGuide: false
+      };
 
-    function syncUI() {
-      layerCountLabel.textContent = `Layers: ${state.layers.length}`;
-      layerListEl.innerHTML = "";
+      function getSelectedLayer() {
+        return state.layers.find((l) => l.id === state.selectedId) || state.layers[0] || null;
+      }
 
-      state.layers.forEach((l, idx) => {
-        const btn = document.createElement("button");
-        btn.className = "pill" + (l.id === state.selectedId ? " active" : "");
-        btn.textContent = `${idx + 1}. ${l.name}`;
+      function drawLayerItem(ctx, layer, safeLeft, safeWidth, H, unitScale) {
+        const safeCenterX = safeLeft + safeWidth * 0.5;
+        const safeCenterY = H * 0.5;
+        const maxSpanX = safeWidth * 0.42;
+        const maxSpanY = H * 0.34;
+
+        const cx = safeCenterX + layer.nx * maxSpanX;
+        const cy = safeCenterY + layer.ny * maxSpanY;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate((layer.rotDeg * Math.PI) / 180);
+        ctx.scale(layer.scale * unitScale, layer.scale * unitScale);
+
+        if (layer.type === "placeholder") {
+          const w = 440;
+          const h = 480;
+          ctx.beginPath();
+          roundRectPath(ctx, -w / 2, -h / 2, w, h, 24);
+          ctx.clip();
+
+          const grad = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+          grad.addColorStop(0, "#d4af37");
+          grad.addColorStop(0.5, "#f3dc8b");
+          grad.addColorStop(1, "#b5851b");
+          ctx.fillStyle = grad;
+          ctx.fillRect(-w / 2, -h / 2, w, h);
+
+          ctx.fillStyle = "#18151c";
+          ctx.font = "bold 36px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("YOUR PHOTO", 0, -10);
+          ctx.font = "22px sans-serif";
+          ctx.fillText("Move, scale & 360° rotate", 0, 30);
+        } else if (layer.type === "photo" && layer.img) {
+          const baseW = 460;
+          const ratio = layer.img.height / layer.img.width;
+          const w = baseW;
+          const h = Math.min(620, Math.max(240, baseW * ratio));
+
+          ctx.beginPath();
+          roundRectPath(ctx, -w / 2, -h / 2, w, h, 22);
+          ctx.clip();
+          ctx.drawImage(layer.img, -w / 2, -h / 2, w, h);
+        } else if (layer.type === "text") {
+          const weight = layer.fontWeight || "700";
+          const family = layer.fontFamily || "Georgia, serif";
+          ctx.fillStyle = layer.fontColor || state.defaultTextColor;
+          ctx.font = `${weight} 52px ${family}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(layer.text, 0, 0);
+        }
+
+        ctx.restore();
+      }
+
+      function drawDesignOntoContext(targetCtx, W, H, safeMargin, includeGuide) {
+        targetCtx.fillStyle = state.mugColorHex;
+        targetCtx.fillRect(0, 0, W, H);
+
+        const safeLeft = safeMargin;
+        const safeRight = W - safeMargin;
+        const safeWidth = safeRight - safeLeft;
+        const unitScale = H / TEX_H;
+
+        if (includeGuide) {
+          targetCtx.save();
+          targetCtx.strokeStyle = "#ef4444";
+          targetCtx.lineWidth = Math.max(5, 6 * unitScale);
+          targetCtx.setLineDash([18 * unitScale, 12 * unitScale]);
+          targetCtx.beginPath();
+          targetCtx.rect(safeLeft, 28 * unitScale, safeWidth, H - 56 * unitScale);
+          targetCtx.stroke();
+          targetCtx.restore();
+        }
+
+        state.layers.forEach((layer) => {
+          drawLayerItem(targetCtx, layer, safeLeft, safeWidth, H, unitScale);
+        });
+      }
+
+      function renderMug() {
+        drawDesignOntoContext(pCtx, TEX_W, TEX_H, SAFE_MARGIN_TEX, state.showGuide);
+        wrapTexture.needsUpdate = true;
+        syncUI();
+      }
+
+      // 1. Export Print-Ready Mirrored Sublimation PNG (2362 x 1004 px = 200mm x 85mm @ 300 DPI)
+      document.getElementById("exportPrintBtn").addEventListener("click", () => {
+        const cleanCanvas = document.createElement("canvas");
+        cleanCanvas.width = EXPORT_W;
+        cleanCanvas.height = EXPORT_H;
+        const cleanCtx = cleanCanvas.getContext("2d");
+        drawDesignOntoContext(cleanCtx, EXPORT_W, EXPORT_H, SAFE_MARGIN_EXP, false);
+
+        const mirrorCanvas = document.createElement("canvas");
+        mirrorCanvas.width = EXPORT_W;
+        mirrorCanvas.height = EXPORT_H;
+        const mCtx = mirrorCanvas.getContext("2d");
+
+        mCtx.fillStyle = "#ffffff";
+        mCtx.fillRect(0, 0, EXPORT_W, EXPORT_H);
+
+        mCtx.save();
+        mCtx.translate(EXPORT_W, 0);
+        mCtx.scale(-1, 1);
+        mCtx.drawImage(cleanCanvas, 0, 0);
+        mCtx.restore();
+
+        mCtx.strokeStyle = "rgba(0,0,0,0.22)";
+        mCtx.lineWidth = 2;
+        mCtx.strokeRect(1, 1, EXPORT_W - 2, EXPORT_H - 2);
+
+        mirrorCanvas.toBlob((blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "Sublimation-Mug-200x85mm-300DPI-MIRRORED.png";
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          statusBar.textContent = "Downloaded mirrored 300 DPI sublimation sheet (2362×1004 px / 200×85 mm).";
+        }, "image/png");
+      });
+
+      // 2. Export Seamless 15-Second 360° Loop Video
+      let isRecordingLoop = false;
+      const exportLoopBtn = document.getElementById("exportLoopBtn");
+
+      exportLoopBtn.addEventListener("click", () => {
+        if (isRecordingLoop) return;
+        if (typeof MediaRecorder === "undefined" || !renderer.domElement.captureStream) {
+          statusBar.textContent = "Video capture is not supported in this browser — try Chrome or Edge.";
+          return;
+        }
+
+        isRecordingLoop = true;
+        exportLoopBtn.disabled = true;
+        const prevAutoRotate = autoRotate;
+        autoRotate = false;
+
+        mugGroup.rotation.x = 0;
+        mugGroup.rotation.y = 0;
+
+        const stream = renderer.domElement.captureStream(30);
+        const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+          ? "video/webm;codecs=vp9"
+          : "video/webm";
+        const recorder = new MediaRecorder(stream, {
+          mimeType,
+          videoBitsPerSecond: 4_500_000
+        });
+
+        const chunks = [];
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "Custom-3D-Mug-15s-360-Loop.webm";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+          isRecordingLoop = false;
+          exportLoopBtn.disabled = false;
+          autoRotate = prevAutoRotate;
+          statusBar.textContent = "Downloaded 15s seamless 360° loop video (Custom-3D-Mug-15s-360-Loop.webm).";
+        };
+
+        recorder.start();
+
+        const durationMs = 15000;
+        const rotations = 3;
+        const startTime = performance.now();
+
+        function stepLoop(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / durationMs);
+          const remainingSec = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
+          statusBar.textContent = `Recording 15s 360° loop video... ${remainingSec}s remaining`;
+
+          mugGroup.rotation.y = t * Math.PI * 2 * rotations;
+          renderer.render(scene, camera);
+
+          if (t < 1) {
+            requestAnimationFrame(stepLoop);
+          } else {
+            mugGroup.rotation.y = 0;
+            recorder.stop();
+          }
+        }
+        requestAnimationFrame(stepLoop);
+      });
+
+      const layerListEl = document.getElementById("layerList");
+      const layerCountLabel = document.getElementById("layerCountLabel");
+      const activeLayerTitle = document.getElementById("activeLayerTitle");
+      const bringForwardBtn = document.getElementById("bringForwardBtn");
+      const sendBackwardBtn = document.getElementById("sendBackwardBtn");
+      const textStyleBox = document.getElementById("textStyleBox");
+      const editSelectedTextInput = document.getElementById("editSelectedTextInput");
+      const fontFamilySelect = document.getElementById("fontFamilySelect");
+      const customFontColor = document.getElementById("customFontColor");
+      const scaleSlider = document.getElementById("scaleSlider");
+      const xSlider = document.getElementById("xSlider");
+      const ySlider = document.getElementById("ySlider");
+      const rotSlider = document.getElementById("rotSlider");
+      const scaleVal = document.getElementById("scaleVal");
+      const xVal = document.getElementById("xVal");
+      const yVal = document.getElementById("yVal");
+      const rotVal = document.getElementById("rotVal");
+
+      function syncUI() {
+        layerCountLabel.textContent = `Layers: ${state.layers.length}`;
+        layerListEl.innerHTML = "";
+
+        state.layers.forEach((l, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "pill" + (l.id === state.selectedId ? " active" : "");
+          btn.textContent = `${idx + 1}. ${l.name}`;
+          btn.addEventListener("click", () => {
+            state.selectedId = l.id;
+            renderMug();
+          });
+          layerListEl.appendChild(btn);
+        });
+
+        const active = getSelectedLayer();
+        const activeIdx = state.layers.findIndex((l) => l.id === state.selectedId);
+
+        bringForwardBtn.disabled = activeIdx === -1 || activeIdx >= state.layers.length - 1;
+        sendBackwardBtn.disabled = activeIdx <= 0;
+
+        if (!active) {
+          activeLayerTitle.textContent = "No active layer";
+          textStyleBox.style.display = "none";
+          return;
+        }
+
+        if (active.type === "text") {
+          textStyleBox.style.display = "flex";
+          editSelectedTextInput.value = active.text;
+          fontFamilySelect.value = active.fontFamily;
+          customFontColor.value = active.fontColor;
+
+          document.querySelectorAll("#fontWeightPills .pill").forEach((pill) => {
+            pill.classList.toggle("active", pill.dataset.weight === String(active.fontWeight));
+          });
+
+          document.querySelectorAll("#fontColorRow .swatch-circle").forEach((sw) => {
+            sw.classList.toggle(
+              "active",
+              sw.dataset.color.toLowerCase() === active.fontColor.toLowerCase()
+            );
+          });
+        } else {
+          textStyleBox.style.display = "none";
+        }
+
+        const depthTag =
+          state.layers.length > 1 ? ` (${activeIdx + 1}/${state.layers.length})` : "";
+        activeLayerTitle.textContent = `Selected: ${active.name}${depthTag}`;
+
+        const pct = Math.min(250, Math.max(25, Math.round(active.scale * 100)));
+        const xPos = Math.round(active.nx * 100);
+        const yPos = Math.round(active.ny * 100);
+        const deg = ((active.rotDeg % 360) + 360) % 360;
+
+        scaleSlider.value = pct;
+        xSlider.value = xPos;
+        ySlider.value = yPos;
+        rotSlider.value = deg;
+
+        scaleVal.textContent = `${pct}%`;
+        xVal.textContent = `${xPos}`;
+        yVal.textContent = `${yPos}`;
+        rotVal.textContent = `${deg}°`;
+      }
+
+      editSelectedTextInput.addEventListener("input", () => {
+        const active = getSelectedLayer();
+        if (!active || active.type !== "text") return;
+        const updated = editSelectedTextInput.value;
+        active.text = updated;
+        active.name = updated.trim().slice(0, 14) || "Text";
+        renderMug();
+      });
+
+      fontFamilySelect.addEventListener("change", () => {
+        const active = getSelectedLayer();
+        if (!active || active.type !== "text") return;
+        active.fontFamily = fontFamilySelect.value;
+        renderMug();
+      });
+
+      document.querySelectorAll("#fontWeightPills .pill").forEach((btn) => {
         btn.addEventListener("click", () => {
-          state.selectedId = l.id;
+          const active = getSelectedLayer();
+          if (!active || active.type !== "text") return;
+          active.fontWeight = btn.dataset.weight;
           renderMug();
         });
-        layerListEl.appendChild(btn);
       });
 
-      const active = getSelectedLayer();
-      const activeIdx = state.layers.findIndex((l) => l.id === state.selectedId);
-
-      bringForwardBtn.disabled = activeIdx === -1 || activeIdx >= state.layers.length - 1;
-      sendBackwardBtn.disabled = activeIdx <= 0;
-
-      if (!active) {
-        activeLayerTitle.textContent = "No active layer";
-        textStyleBox.style.display = "none";
-        return;
-      }
-
-      if (active.type === "text") {
-        textStyleBox.style.display = "flex";
-        editSelectedTextInput.value = active.text;
-        fontFamilySelect.value = active.fontFamily;
-        customFontColor.value = active.fontColor;
-
-        document.querySelectorAll("#fontWeightPills .pill").forEach((pill) => {
-          pill.classList.toggle("active", pill.dataset.weight === String(active.fontWeight));
+      document.querySelectorAll("#fontColorRow .swatch-circle").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const active = getSelectedLayer();
+          if (!active || active.type !== "text") return;
+          active.fontColor = btn.dataset.color;
+          renderMug();
         });
+      });
 
-        document.
+      customFontColor.addEventListener("input", () => {
+        const active = getSelectedLayer();
+        if (!active || active.type !== "text") return;
+        active.fontColor = customFontColor.value;
+        renderMug();
+      });
+
+      bringForwardBtn.addEventListener("click", () => {
+        const idx = state.layers.findIndex((l) => l.id === state.selectedId);
+        if (idx === -1 || idx >= state.layers.length - 1) return;
+        const temp = state.layers[idx];
+        state.layers[idx] = state.layers[idx + 1];
+        state.layers[idx + 1] = temp;
+        renderMug();
+        statusBar.textContent = `Moved "${temp.name}" forward.`;
+      });
+
+      sendBackwardBtn.addEventListener("click", () => {
+        const idx = state.layers.findIndex((l) => l.id === state.selectedId);
+        if (idx <= 0) return;
+        const temp = state.layers[idx];
+        state.layers[idx] = state.layers[idx - 1];
+        state.layers[idx - 1] = temp;
+        renderMug();
+        statusBar.textContent = `Moved "${temp.name}" backward.`;
+      });
+
+      scaleSlider.addEventListener("input", () => {
+        const active = getSelectedLayer();
+        if (!active) return;
+        const pct = Math.min(250, Math.max(25, parseInt(scaleSlider.value, 10) || 100));
+        active.scale = pct / 100;
+        renderMug();
+      });
+
+      xSlider.addEventListener("input", () => {
+        const active = getSelectedLayer();
+        if (!active) return;
+        active.nx = parseInt(xSlider.value, 10) / 100;
+        renderMug();
+      });
+
+      ySlider.addEventListener("input", () => {
+        const active = getSelectedLayer();
+        if (!active) return;
+        active.ny = parseInt(ySlider.value, 10) / 100;
+        renderMug();
+      });
+
+      rotSlider.addEventListener("input", () => {
+        const active = getSelectedLayer();
+        if (!active) return;
+        active.rotDeg = parseInt(rotSlider.value, 10) || 0;
+        renderMug();
+      });
+
+      document.getElementById("resetLayerBtn").addEventListener("click", () => {
+        const active = getSelectedLayer();
+        if (!active) return;
+        active.nx = 0;
+        active.ny = 0;
+        active.scale = 1.0;
+        active.rotDeg = 0;
+        renderMug();
+        statusBar.textContent = `Reset position, scale, and rotation for "${active.name}".`;
+      });
+
+      document.getElementById("deleteLayerBtn").addEventListener("click", () => {
+        const target = getSelectedLayer();
+        if (!target) return;
+        const removedName = target.name;
+        state.layers = state.layers.filter((l) => l.id !== target.id);
+
+        if (state.layers.length === 0) {
+          const fresh = createPlaceholderLayer();
+          state.layers.push(fresh);
+          state.selectedId = fresh.id;
+          statusBar.textContent = `Deleted "${removedName}" — restored sample slot.`;
+        } else {
+          state.selectedId = state.layers[state.layers.length - 1].id;
+          statusBar.textContent = `Deleted "${removedName}".`;
+        }
+        renderMug();
+      });
+
+      document.getElementById("photoInput").addEventListener("change", (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+
+        if (state.layers.length === 1 && state.layers[0].type === "placeholder") {
+          state.layers = [];
+        }
+
+        files.forEach((file, i) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              const id = nextLayerId++;
+              const offsetShift = (state.layers.length % 3) * 0.25 - 0.25;
+              state.layers.push({
+                id,
+                name: file.name.replace(/\.[^/.]+$/, "").slice(0, 14) || `Photo ${id}`,
+                type: "photo",
+                img,
+                text: "",
+                fontFamily: "Georgia, serif",
+                fontColor: state.defaultTextColor,
+                fontWeight: "700",
+                nx: Math.max(-0.7, Math.min(0.7, offsetShift)),
+                ny: 0,
+                scale: 1.0,
+                rotDeg: 0
+              });
+              state.selectedId = id;
+              mugGroup.rotation.y = 0;
+              renderMug();
+              if (i === files.length - 1) {
+                statusBar.textContent = `Added ${files.length} photo(s).`;
+              }
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+        e.target.value = "";
+      });
+
+      document.getElementById("addTextBtn").addEventListener("click", () => {
+        const input = document.getElementById("textLayerInput");
+        const val = input.value.trim();
+        if (!val) {
+          statusBar.textContent = "Enter text first before clicking + Add Text.";
+          return;
+        }
+        const id = nextLayerId++;
+        state.layers.push({
+          id,
+          name: val.slice(0, 14),
+          type: "text",
+          img: null,
+          text: val,
+          fontFamily: "Georgia, serif",
+          fontColor: state.defaultTextColor,
+          fontWeight: "700",
+          nx: 0,
+          ny: 0.55,
+          scale: 1.0,
+          rotDeg: 0
+        });
+        state.selectedId = id;
+        input.value = "";
+        renderMug();
+        statusBar.textContent = `Added text "${val}".`;
+      });
+
+      document.querySelectorAll("#mugColorPills .pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#mugColorPills .pill").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.mugColorHex = btn.dataset.bg;
+          state.defaultTextColor = btn.dataset.defaultText;
+          state.mugColorName = btn.dataset.name;
+          ceramicBodyMat.color.set(state.mugColorHex);
+          renderMug();
+        });
+      });
+
+      const guideBtn = document.getElementById("guideBtn");
+      guideBtn.addEventListener("click", () => {
+        state.showGuide = !state.showGuide;
+        guideBtn.textContent = "Safe Zone Guide: " + (state.showGuide ? "ON" : "OFF");
+        guideBtn.classList.toggle("active", state.showGuide);
+        renderMug();
+      });
+
+      let autoRotate = true;
+      const spinToggleBtn = document.getElementById("spinToggleBtn");
+
+      spinToggleBtn.addEventListener("click", () => {
+        autoRotate = !autoRotate;
+        spinToggleBtn.textContent = "Auto-Rotate: " + (autoRotate ? "ON" : "OFF");
+      });
+
+      document.getElementById("frontViewBtn").addEventListener("click", () => {
+        autoRotate = false;
+        spinToggleBtn.textContent = "Auto-Rotate: OFF";
+        mugGroup.rotation.y = 0;
+      });
+
+      document.getElementById("orderBtn").addEventListener("click", () => {
+        const phone = "919999999999";
+        const summary = state.layers
+          .map((l, idx) => {
+            if (l.type === "text") {
+              return `#${idx + 1} Text "${l.text}" (${l.fontColor}, wt ${l.fontWeight}, ${Math.round(l.scale * 100)}%)`;
+            }
+            return `#${idx + 1} ${l.name} (${Math.round(l.scale * 100)}%, ${l.rotDeg}°)`;
+          })
+          .join(", ");
+        const msg = encodeURIComponent(
+          `Hi! I customized a 3D Mug (₹349) — Color: ${state.mugColorName} | Layers: ${summary}.`
+        );
+        window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
+      });
+
+      let isDragging = false;
+      let prevX = 0;
+      let prevY = 0;
+
+      container.addEventListener("pointerdown", (e) => {
+        if (isRecordingLoop) return;
+        isDragging = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+
+      window.addEventListener("pointerup", () => { isDragging = false; });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!isDragging || isRecordingLoop) return;
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        mugGroup.rotation.y += dx * 0.012;
+        mugGroup.rotation.x = Math.max(-0.45, Math.min(0.45, mugGroup.rotation.x + dy * 0.008));
+      });
+
+      container.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        camera.position.z = Math.min(4.8, Math.max(1.9, camera.position.z + e.deltaY * 0.002));
+      }, { passive: false });
+
+      window.addEventListener("resize", () => {
+        const w = Math.max(300, container.clientWidth);
+        const h = Math.max(300, container.clientHeight);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+
+      renderMug();
+      statusBar.textContent = "Ready — drag mug to inspect 360° or export sublimation & 15s loop.";
+
+      function animate() {
+        requestAnimationFrame(animate);
+        if (autoRotate && !isDragging && !isRecordingLoop) {
+          mugGroup.rotation.y += 0.007;
+        }
+        renderer.render(scene, camera);
+      }
+      animate();
+    } catch (err) {
+      statusBar.textContent = "3D Viewport Error: " + (err && err.message ? err.message : String(err));
+      console.error(err);
+    }
+  </script>
+</body>
+</html>
