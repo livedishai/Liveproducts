@@ -16,7 +16,6 @@
       --text: #f5f5f7;
       --muted: #9ca3af;
       --danger: #ef4444;
-      --success: #22c55e;
     }
 
     * {
@@ -33,7 +32,6 @@
       padding-bottom: 60px;
     }
 
-    /* Header */
     header {
       position: sticky;
       top: 0;
@@ -87,7 +85,6 @@
       text-transform: uppercase;
     }
 
-    /* Category Filter Bar */
     .filter-bar {
       max-width: 1200px;
       margin: 24px auto 20px;
@@ -124,7 +121,6 @@
       font-weight: 600;
     }
 
-    /* Catalog Grid */
     .container {
       max-width: 1200px;
       margin: 0 auto;
@@ -204,7 +200,6 @@
       font-weight: 600;
     }
 
-    /* Buttons */
     .btn {
       width: 100%;
       padding: 11px 16px;
@@ -245,7 +240,6 @@
       border-color: var(--gold);
     }
 
-    /* Loading & Empty States */
     .state-box {
       text-align: center;
       padding: 70px 20px;
@@ -267,7 +261,6 @@
 
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Try-On Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -436,13 +429,11 @@
     </div>
 
     <div class="stage-grid">
-      <!-- Left: Selected Garment -->
       <div class="panel">
         <img id="garmentImg" alt="Selected RUDRA Garment" />
         <div class="panel-label" id="garmentCatLabel">Selected Garment</div>
       </div>
 
-      <!-- Right: Customer Upload / AI Result -->
       <div class="panel">
         <img id="resultImg" style="display:none;" alt="Virtual Try-On Preview" />
 
@@ -481,47 +472,98 @@
 </div>
 
 <script>
-  // Live Google Apps Script Web App Endpoint
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxDbJV7gHQmoCWEOmaxinE0a4ks1pGO-0-1jr0qNOxJTlWd2NvndlaX0Xy2yhmZIgDUEA/exec";
-
-  // Optional: Add your WhatsApp business number with country code (e.g., "919876543210")
-  const WHATSAPP_NUMBER = "";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyn6LcAAO1Q4fui4NlMb24Wb-1c98TtWDkSq7UCmHEdr2n_NUXYY0IFIvjCQUT0lNa-ag/exec";
+  const WHATSAPP_NUMBER = ""; // Optional: e.g. "919876543210"
 
   let allProducts = [];
   let activeCategory = "all";
   let selectedProduct = null;
   let personBase64 = null;
 
-  // 1. Fetch RUDRA Catalog from Google Apps Script (doGet)
-  async function loadCatalog() {
+  function applyCatalogData(data) {
     const container = document.getElementById("catalogContainer");
-    try {
-      const response = await fetch(SCRIPT_URL);
-      const data = await response.json();
-
-      if (!data.success) {
-        throw new Error(data.error || "Unable to fetch catalog.");
-      }
-
-      allProducts = data.products || [];
-      renderFilters(data.categories || []);
-      renderGrid();
-    } catch (err) {
+    if (!data || !data.success) {
+      const msg = (data && data.error) ? data.error : "Unable to fetch catalog.";
       container.innerHTML = `
         <div class="state-box">
           <p style="color:var(--danger); margin-bottom:8px;">Could not load catalog</p>
-          <p style="font-size:0.85rem;">${err.message}</p>
+          <p style="font-size:0.85rem;">${msg}</p>
+          <button class="btn btn-outline" style="max-width:180px; margin:16px auto 0;" onclick="loadCatalog()">Retry</button>
         </div>
       `;
+      return;
+    }
+
+    allProducts = data.products || [];
+    renderFilters(data.categories || []);
+    renderGrid();
+  }
+
+  function loadViaJsonp() {
+    return new Promise((resolve, reject) => {
+      const cbName = "rudraCatalogCb_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      const script = document.createElement("script");
+      const timer = setTimeout(() => {
+        cleanup();
+        reject(new Error("Catalog request timed out. Check Apps Script deployment access ('Anyone')."));
+      }, 15000);
+
+      function cleanup() {
+        clearTimeout(timer);
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+
+      window[cbName] = function (data) {
+        cleanup();
+        resolve(data);
+      };
+
+      script.onerror = function () {
+        cleanup();
+        reject(new Error("Script load failed. Verify Web App is deployed as 'Anyone'."));
+      };
+
+      const sep = SCRIPT_URL.indexOf("?") === -1 ? "?" : "&";
+      script.src = `${SCRIPT_URL}${sep}callback=${cbName}&t=${Date.now()}`;
+      document.body.appendChild(script);
+    });
+  }
+
+  async function loadCatalog() {
+    const container = document.getElementById("catalogContainer");
+    document.getElementById("itemCount").textContent = "Loading collection...";
+    container.innerHTML = `
+      <div class="state-box">
+        <div class="spinner"></div>
+        <p>Loading RUDRA catalog from studio...</p>
+      </div>
+    `;
+
+    try {
+      const sep = SCRIPT_URL.indexOf("?") === -1 ? "?" : "&";
+      const response = await fetch(`${SCRIPT_URL}${sep}t=${Date.now()}`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      applyCatalogData(data);
+    } catch (fetchErr) {
+      try {
+        const jsonpData = await loadViaJsonp();
+        applyCatalogData(jsonpData);
+      } catch (jsonpErr) {
+        applyCatalogData({
+          success: false,
+          error: `${fetchErr.message} (${jsonpErr.message})`
+        });
+      }
     }
   }
 
-  // 2. Render Category Filter Chips
   function renderFilters(categories) {
     const bar = document.getElementById("filterBar");
     const uniqueCats = ["all", ...categories];
     bar.innerHTML = uniqueCats.map(cat => `
-      <button class="chip ${cat === activeCategory ? "active" : ""}" onclick="setCategory('${cat.replace(/'/g, "\\'")}')">
+      <button class="chip ${cat === activeCategory ? "active" : ""}" onclick="setCategory('${String(cat).replace(/'/g, "\\'")}')">
         ${cat === "all" ? "All Collections" : cat}
       </button>
     `).join("");
@@ -531,19 +573,18 @@
     activeCategory = cat;
     document.querySelectorAll(".chip").forEach(btn => {
       const label = btn.textContent.trim().toLowerCase();
-      btn.classList.toggle("active", (cat === "all" && label === "all collections") || label === cat.toLowerCase());
+      btn.classList.toggle("active", (cat === "all" && label === "all collections") || label === String(cat).toLowerCase());
     });
     renderGrid();
   }
 
-  // 3. Render Product Cards
   function renderGrid() {
     const container = document.getElementById("catalogContainer");
     const countEl = document.getElementById("itemCount");
 
     const filtered = activeCategory === "all"
       ? allProducts
-      : allProducts.filter(p => p.category.toLowerCase() === activeCategory.toLowerCase());
+      : allProducts.filter(p => String(p.category || "").toLowerCase() === String(activeCategory).toLowerCase());
 
     countEl.textContent = `${filtered.length} ${filtered.length === 1 ? "Outfit" : "Outfits"}`;
 
@@ -576,6 +617,15 @@
           <button class="btn btn-gold">Try It On</button>
         </div>
       `;
+
+      const imgEl = card.querySelector("img");
+      imgEl.addEventListener("error", () => {
+        if (item.fallbackUrl && imgEl.dataset.fallbackApplied !== "1") {
+          imgEl.dataset.fallbackApplied = "1";
+          imgEl.src = item.fallbackUrl;
+        }
+      }, { once: false });
+
       card.querySelector("button").addEventListener("click", () => openModal(item));
       grid.appendChild(card);
     });
@@ -584,7 +634,6 @@
     container.appendChild(grid);
   }
 
-  // 4. Modal Controls
   function openModal(product) {
     selectedProduct = product;
     personBase64 = null;
@@ -608,12 +657,10 @@
     document.getElementById("tryOnModal").classList.remove("open");
   }
 
-  // Close modal on outside click
   document.getElementById("tryOnModal").addEventListener("click", (e) => {
     if (e.target.id === "tryOnModal") closeModal();
   });
 
-  // 5. Client-Side Photo Compression (Max 1024px JPEG)
   document.getElementById("customerFile").addEventListener("change", (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -658,7 +705,6 @@
     reader.readAsDataURL(file);
   });
 
-  // 6. Execute Virtual Try-On (doPost)
   async function generateTryOn() {
     if (!personBase64 || !selectedProduct) return;
 
@@ -689,10 +735,9 @@
       const finalDataUrl = `data:${data.mimeType};base64,${data.imageBase64}`;
       document.getElementById("resultImg").src = finalDataUrl;
 
-      // Setup Download & WhatsApp buttons
       const dlBtn = document.getElementById("downloadBtn");
       dlBtn.href = finalDataUrl;
-      dlBtn.download = `RUDRA-${selectedProduct.name.replace(/\s+/g, "-")}.png`;
+      dlBtn.download = `RUDRA-${String(selectedProduct.name).replace(/\s+/g, "-")}.png`;
 
       const waBtn = document.getElementById("whatsappBtn");
       const msg = encodeURIComponent(`Hi RUDRA! I just tried on "${selectedProduct.name}" (${selectedProduct.category}) on your Virtual Try-On studio and would love to know more.`);
@@ -709,7 +754,6 @@
     }
   }
 
-  // Initialize Storefront
   loadCatalog();
 </script>
 </body>
