@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Custom Photo Mug Studio — White &amp; Black Ceramic</title>
+  <title>3D Custom Photo Mug Studio — Layer Order &amp; Clean Preview</title>
   <style>
     :root {
       --bg: #0b0b0e;
@@ -195,15 +195,20 @@
     .text-input:focus { border-color: var(--gold); }
 
     .mini-btn {
-      padding: 9px 12px;
-      border-radius: 11px;
+      padding: 7px 10px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--gold-soft);
       color: var(--gold-bright);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+    }
+
+    .mini-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
     }
 
     .mini-btn.danger {
@@ -256,6 +261,20 @@
       gap: 10px;
     }
 
+    .transform-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .action-group {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
     .slider-line {
       display: grid;
       grid-template-columns: 78px 1fr 48px;
@@ -301,7 +320,7 @@
     <div class="card">
       <div class="stage-top">
         <span class="brand-tag">CUSTOM GIFT STUDIO • 3D MUG</span>
-        <span class="pill-badge">UP TO 250% SCALE + SAFE ZONE</span>
+        <span class="pill-badge">LAYER ORDERING + HANDLE SAFE ZONE</span>
       </div>
 
       <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
@@ -324,7 +343,7 @@
         <span class="pill-badge">PERSONALIZED KEEPSAKE</span>
         <h1>Custom Photo &amp; Message Mug</h1>
         <p class="desc">
-          Upload one or multiple photos, add custom text, and move, scale (up to 250%), or rotate (0°–360°) each layer inside the handle safe zone.
+          Upload multiple photos or add text, reorder layers front/back, and scale (up to 250%), move, or rotate (0°–360°) inside the safe zone.
         </p>
         <div class="price-row">
           <span class="price">₹349</span>
@@ -356,14 +375,16 @@
       </div>
 
       <div>
-        <span class="label">3. Active Layer (Select to Move / Scale / Rotate)</span>
+        <span class="label">3. Active Layer (Back → Front Order)</span>
         <div class="row-pills" id="layerList"></div>
       </div>
 
       <div class="transform-box">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div class="transform-header">
           <strong style="font-size:12.5px; color:var(--gold-bright);" id="activeLayerTitle">Selected: Layer 1</strong>
-          <div style="display:flex; gap:6px;">
+          <div class="action-group">
+            <button class="mini-btn" id="bringForwardBtn" title="Move layer in front">↑ Front</button>
+            <button class="mini-btn" id="sendBackwardBtn" title="Move layer behind">↓ Back</button>
             <button class="mini-btn" id="resetLayerBtn">Reset</button>
             <button class="mini-btn danger" id="deleteLayerBtn">Delete</button>
           </div>
@@ -406,7 +427,7 @@
         </div>
       </div>
 
-      <div class="status" id="statusBar">Ceramic base options set to Classic White and Midnight Black.</div>
+      <div class="status" id="statusBar">Use ↑ Front and ↓ Back to layer photos and text cleanly.</div>
 
       <button class="cta" id="orderBtn">Order Custom Mug on WhatsApp</button>
     </div>
@@ -570,7 +591,7 @@
 
     const initialLayer = createPlaceholderLayer();
     const state = {
-      layers: [initialLayer],
+      layers: [initialLayer], // Index 0 = furthest back, last index = topmost front
       selectedId: initialLayer.id,
       mugColorHex: "#f8f8f6",
       textColorHex: "#1c1917",
@@ -634,13 +655,6 @@
         ctx.fillText(layer.text, 0, 0);
       }
 
-      if (state.showGuide && layer.id === state.selectedId) {
-        ctx.strokeStyle = "#38bdf8";
-        ctx.lineWidth = 4;
-        ctx.setLineDash([10, 8]);
-        ctx.strokeRect(-220, -220, 440, 440);
-      }
-
       ctx.restore();
     }
 
@@ -675,6 +689,8 @@
     const layerListEl = document.getElementById("layerList");
     const layerCountLabel = document.getElementById("layerCountLabel");
     const activeLayerTitle = document.getElementById("activeLayerTitle");
+    const bringForwardBtn = document.getElementById("bringForwardBtn");
+    const sendBackwardBtn = document.getElementById("sendBackwardBtn");
     const scaleSlider = document.getElementById("scaleSlider");
     const xSlider = document.getElementById("xSlider");
     const ySlider = document.getElementById("ySlider");
@@ -700,12 +716,20 @@
       });
 
       const active = getSelectedLayer();
+      const activeIdx = state.layers.findIndex((l) => l.id === state.selectedId);
+
+      bringForwardBtn.disabled = activeIdx === -1 || activeIdx >= state.layers.length - 1;
+      sendBackwardBtn.disabled = activeIdx <= 0;
+
       if (!active) {
         activeLayerTitle.textContent = "No active layer";
         return;
       }
 
-      activeLayerTitle.textContent = `Selected: ${active.name}`;
+      const depthTag =
+        state.layers.length > 1 ? ` (${activeIdx + 1}/${state.layers.length})` : "";
+      activeLayerTitle.textContent = `Selected: ${active.name}${depthTag}`;
+
       const pct = Math.min(250, Math.max(25, Math.round(active.scale * 100)));
       const xPos = Math.round(active.nx * 100);
       const yPos = Math.round(active.ny * 100);
@@ -721,6 +745,28 @@
       yVal.textContent = `${yPos}`;
       rotVal.textContent = `${deg}°`;
     }
+
+    // Bring Forward (move toward end of array -> drawn on top)
+    bringForwardBtn.addEventListener("click", () => {
+      const idx = state.layers.findIndex((l) => l.id === state.selectedId);
+      if (idx === -1 || idx >= state.layers.length - 1) return;
+      const temp = state.layers[idx];
+      state.layers[idx] = state.layers[idx + 1];
+      state.layers[idx + 1] = temp;
+      renderMug();
+      statusBar.textContent = `Moved "${temp.name}" forward (in front).`;
+    });
+
+    // Send Backward (move toward index 0 -> drawn behind)
+    sendBackwardBtn.addEventListener("click", () => {
+      const idx = state.layers.findIndex((l) => l.id === state.selectedId);
+      if (idx <= 0) return;
+      const temp = state.layers[idx];
+      state.layers[idx] = state.layers[idx - 1];
+      state.layers[idx - 1] = temp;
+      renderMug();
+      statusBar.textContent = `Moved "${temp.name}" backward (behind).`;
+    });
 
     scaleSlider.addEventListener("input", () => {
       const active = getSelectedLayer();
@@ -810,7 +856,7 @@
             mugGroup.rotation.y = 0;
             renderMug();
             if (i === files.length - 1) {
-              statusBar.textContent = `Added ${files.length} photo(s) — scale up to 250%, move, or 360° rotate.`;
+              statusBar.textContent = `Added ${files.length} photo(s) — use ↑ Front / ↓ Back to arrange layers.`;
             }
           };
           img.src = ev.target.result;
@@ -882,10 +928,10 @@
     document.getElementById("orderBtn").addEventListener("click", () => {
       const phone = "919999999999";
       const summary = state.layers
-        .map((l) => `${l.name} (${Math.round(l.scale * 100)}%, ${l.rotDeg}°)`)
+        .map((l, idx) => `#${idx + 1} ${l.name} (${Math.round(l.scale * 100)}%, ${l.rotDeg}°)`)
         .join(", ");
       const msg = encodeURIComponent(
-        `Hi! I customized a 3D Mug (₹349) — Color: ${state.mugColorName} | Layers: ${summary}. Ready to share photos.`
+        `Hi! I customized a 3D Mug (₹349) — Color: ${state.mugColorName} | Layers (back→front): ${summary}. Ready to share photos.`
       );
       window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
     });
