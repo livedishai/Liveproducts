@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D & WebAR Garment Studio — Base Mesh + Dynamic Fabric Swapper</title>
-  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+  <title>3D Custom Photo Mug Studio — Handle Safe-Zone Preview</title>
   <style>
     :root {
       --bg: #0b0b0e;
-      --card: rgba(255, 255, 255, 0.04);
-      --border: rgba(212, 175, 55, 0.25);
+      --panel: rgba(255, 255, 255, 0.04);
+      --border: rgba(212, 175, 55, 0.28);
       --gold: #d4af37;
+      --gold-bright: #f2d26b;
       --gold-soft: rgba(212, 175, 55, 0.14);
       --text: #f5f5f7;
       --muted: #9ca3af;
@@ -20,110 +20,125 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #17151f 0%, var(--bg) 65%);
+      background: radial-gradient(circle at top, #1b1826 0%, var(--bg) 65%);
       color: var(--text);
       min-height: 100vh;
-      padding: 20px;
+      padding: 18px;
     }
 
-    .container {
-      max-width: 1120px;
+    .app {
+      max-width: 1160px;
       margin: 0 auto;
       display: grid;
       grid-template-columns: 1.25fr 1fr;
-      gap: 24px;
+      gap: 22px;
       align-items: start;
     }
 
-    @media (max-width: 860px) {
-      .container { grid-template-columns: 1fr; }
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
     }
 
-    .viewer-card, .controls-card {
-      background: var(--card);
+    .card {
+      background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 20px;
-      backdrop-filter: blur(16px);
+      backdrop-filter: blur(14px);
       overflow: hidden;
     }
 
-    .viewer-header {
+    .stage-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 14px 18px;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       font-size: 13px;
-      color: var(--muted);
     }
 
-    .badge {
-      background: var(--gold-soft);
+    .brand-tag {
       color: var(--gold);
+      font-weight: 700;
+      letter-spacing: 1px;
+      font-size: 12px;
+    }
+
+    .pill-badge {
+      background: var(--gold-soft);
+      color: var(--gold-bright);
       border: 1px solid var(--border);
       padding: 4px 10px;
       border-radius: 999px;
-      font-weight: 600;
       font-size: 11px;
-      letter-spacing: 0.5px;
+      font-weight: 600;
     }
 
-    model-viewer {
+    #canvasWrap {
+      position: relative;
       width: 100%;
-      height: 500px;
-      background: radial-gradient(circle at center, #1d1b26 0%, #0d0d11 85%);
-      --poster-color: transparent;
+      height: 510px;
+      background: radial-gradient(circle at 50% 42%, #262234 0%, #0d0d12 82%);
+      cursor: grab;
+      user-select: none;
     }
 
-    .ar-btn {
+    #canvasWrap:active { cursor: grabbing; }
+
+    .stage-controls {
       position: absolute;
-      bottom: 16px;
-      right: 16px;
-      background: linear-gradient(135deg, #e5c158, #b88a1e);
-      color: #0b0b0e;
-      border: none;
-      border-radius: 999px;
-      padding: 11px 18px;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-      box-shadow: 0 8px 24px rgba(212, 175, 55, 0.35);
+      bottom: 14px;
+      right: 14px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
 
-    .viewer-footer {
-      padding: 12px 18px;
+    .stage-btn {
+      background: rgba(11, 11, 14, 0.82);
+      color: var(--gold-bright);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 12px;
       font-size: 12px;
-      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .stage-btn:hover, .stage-btn.active { background: var(--gold-soft); }
+
+    .stage-bottom {
+      padding: 12px 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
       display: flex;
       justify-content: space-between;
-      border-top: 1px solid rgba(255,255,255,0.06);
+      font-size: 12px;
+      color: var(--muted);
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
-    .controls-card {
-      padding: 24px;
+    .controls {
+      padding: 22px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
 
-    h1 {
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-    }
+    h1 { font-size: 21px; margin-top: 8px; }
 
-    .subtitle {
+    .desc {
       font-size: 13px;
       color: var(--muted);
-      margin-top: 4px;
       line-height: 1.5;
+      margin-top: 4px;
     }
 
     .price-row {
+      margin-top: 8px;
       display: flex;
       align-items: baseline;
-      gap: 12px;
-      margin-top: 8px;
+      gap: 10px;
     }
 
     .price {
@@ -132,398 +147,586 @@
       color: var(--gold);
     }
 
-    .section-label {
-      font-size: 12px;
+    .label {
+      display: block;
+      font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 1px;
       color: var(--muted);
-      margin-bottom: 10px;
-      display: block;
-    }
-
-    .swatch-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-
-    .swatch-btn {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: rgba(255,255,255,0.03);
-      border: 1px solid rgba(255,255,255,0.1);
-      color: var(--text);
-      padding: 10px 12px;
-      border-radius: 12px;
-      cursor: pointer;
-      text-align: left;
-      transition: all 0.2s ease;
-    }
-
-    .swatch-btn:hover, .swatch-btn.active {
-      border-color: var(--gold);
-      background: var(--gold-soft);
-    }
-
-    .swatch-dot {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      border: 1px solid rgba(255,255,255,0.3);
-      flex-shrink: 0;
-    }
-
-    .swatch-info strong {
-      display: block;
-      font-size: 13px;
-    }
-
-    .swatch-info span {
-      font-size: 11px;
-      color: var(--muted);
+      margin-bottom: 8px;
     }
 
     .upload-box {
-      border: 1px dashed var(--border);
-      border-radius: 12px;
-      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      border: 1.5px dashed var(--gold);
+      border-radius: 14px;
+      padding: 16px;
       text-align: center;
-      font-size: 13px;
-      color: var(--muted);
       cursor: pointer;
-      background: rgba(212, 175, 55, 0.03);
+      background: rgba(212, 175, 55, 0.06);
+      transition: 0.2s ease;
     }
 
-    .upload-box:hover {
-      border-color: var(--gold);
+    .upload-box:hover { background: rgba(212, 175, 55, 0.13); }
+    .upload-box strong { color: var(--gold-bright); font-size: 14px; }
+    .upload-box span { color: var(--muted); font-size: 12px; }
+
+    .text-input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.04);
       color: var(--text);
+      font-size: 13.5px;
+      outline: none;
     }
 
-    .material-row {
+    .text-input:focus { border-color: var(--gold); }
+
+    .row-pills {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
     }
 
-    .pill-btn {
+    .pill {
       padding: 8px 12px;
       border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       background: transparent;
       color: var(--text);
       font-size: 12px;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
     }
 
-    .pill-btn.active {
+    .pill.active {
       background: var(--gold);
       color: #0b0b0e;
       border-color: var(--gold);
-      font-weight: 600;
+      font-weight: 700;
     }
 
-    .cta-btn {
+    .color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.35);
+      display: inline-block;
+    }
+
+    .cta {
       width: 100%;
       padding: 14px;
-      border-radius: 14px;
       border: none;
-      background: linear-gradient(135deg, #e5c158, #b88a1e);
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--gold-bright), #b6881d);
       color: #0b0b0e;
-      font-size: 15px;
       font-weight: 700;
+      font-size: 14.5px;
       cursor: pointer;
-      margin-top: 4px;
     }
 
-    .status-note {
+    .status {
       font-size: 12px;
-      color: var(--gold);
-      min-height: 18px;
+      color: var(--gold-bright);
+      min-height: 16px;
     }
   </style>
 </head>
 <body>
-
-  <div class="container">
-    <!-- Left: Interactive 3D + WebAR Viewport -->
-    <div class="viewer-card">
-      <div class="viewer-header">
-        <span>360° Interactive Drape Preview</span>
-        <span class="badge">1 BASE MESH • LIVE TEXTURE SWAP</span>
+  <div class="app">
+    <!-- Left: Interactive 3D Ceramic Mug Viewport -->
+    <div class="card">
+      <div class="stage-top">
+        <span class="brand-tag">CUSTOM GIFT STUDIO • 3D MUG</span>
+        <span class="pill-badge">HANDLE SAFE-ZONE ENABLED</span>
       </div>
 
-      <!--
-        Replace `src` with your own draped Kurta / Saree / Lehenga .glb URL.
-        Using Google's public sample .glb below so this file works out-of-the-box.
-      -->
-      <model-viewer
-        id="garmentViewer"
-        src="https://modelviewer.dev/shared-assets/models/Astronaut.glb"
-        ar
-        ar-modes="webxr scene-viewer quick-look"
-        camera-controls
-        touch-action="pan-y"
-        auto-rotate
-        rotation-per-second="18deg"
-        shadow-intensity="1"
-        exposure="1.05"
-        alt="3D Garment Preview">
-        <button slot="ar-button" class="ar-btn">View in Your Space (AR)</button>
-      </model-viewer>
+      <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
+        <div class="stage-controls">
+          <button class="stage-btn" id="guideBtn">Safe Zone Guide: OFF</button>
+          <button class="stage-btn" id="frontViewBtn">Front Print View</button>
+          <button class="stage-btn" id="spinToggleBtn">Auto-Rotate: ON</button>
+        </div>
+      </div>
 
-      <div class="viewer-footer">
-        <span>Drag to rotate • Pinch/Scroll to zoom zari</span>
-        <span id="activeSlotLabel">Target Material: Slot 0</span>
+      <div class="stage-bottom">
+        <span>Unprinted blank margin kept around handle</span>
+        <span id="specLabel">325 ml Gloss Ceramic • Print Safe Zone</span>
       </div>
     </div>
 
-    <!-- Right: Catalog Swatches & Custom Fabric Tester -->
-    <div class="controls-card">
+    <!-- Right: Photo Upload & Customization Controls -->
+    <div class="card controls">
       <div>
-        <span class="badge">ETHNIC COLLECTION</span>
-        <h1 id="skuTitle" style="margin-top:10px;">Kanchipuram Crimson Zari Weave</h1>
-        <p class="subtitle">
-          Single base 3D silhouette dynamically wrapped with flat 2D fabric patterns—zero extra 3D modeling per SKU.
+        <span class="pill-badge">PERSONALIZED KEEPSAKE</span>
+        <h1>Custom Photo &amp; Message Mug</h1>
+        <p class="desc">
+          Automatically leaves an unprinted blank margin around the handle where heat-press printing cannot reach.
         </p>
         <div class="price-row">
-          <span class="price" id="skuPrice">₹2,499</span>
-          <span style="font-size:12px; color:var(--muted);">Incl. Blouse Piece • Free Shipping</span>
+          <span class="price">₹349</span>
+          <span class="desc" style="margin:0;">Includes Gift Box • Same-Day Dispatch</span>
         </div>
       </div>
 
       <div>
-        <span class="section-label">1. Select Fabric Variant (Instant Texture Swap)</span>
-        <div class="swatch-grid" id="swatchGrid"></div>
-      </div>
-
-      <div>
-        <span class="section-label">2. Fabric Finish (PBR Roughness)</span>
-        <div class="material-row" id="finishRow">
-          <button class="pill-btn active" data-roughness="0.32" data-metal="0.18">Banarasi Silk Sheen</button>
-          <button class="pill-btn" data-roughness="0.85" data-metal="0.0">Handloom Cotton Matte</button>
-          <button class="pill-btn" data-roughness="0.18" data-metal="0.45">Heavy Zari Brocade</button>
-        </div>
-      </div>
-
-      <div>
-        <span class="section-label">3. Test Any Flat Fabric Photo (2D → 3D)</span>
-        <label class="upload-box" for="fabricUpload">
-          Click to upload any flat saree/kurta fabric JPG or PNG
-          <input type="file" id="fabricUpload" accept="image/*" style="display:none;" />
+        <span class="label">1. Upload Your Photo</span>
+        <label class="upload-box" for="photoInput">
+          <strong>+ Choose Photo (JPG / PNG / WebP)</strong>
+          <span>Preview updates immediately inside the safe print zone</span>
+          <input type="file" id="photoInput" accept="image/*" style="display:none;" />
         </label>
       </div>
 
       <div>
-        <span class="section-label">4. Material Slot (For Multi-Part Saree/Lehenga GLBs)</span>
-        <div class="material-row" id="materialSlots"></div>
+        <span class="label">2. Add Custom Name or Caption (Optional)</span>
+        <input
+          type="text"
+          id="captionInput"
+          class="text-input"
+          maxlength="34"
+          placeholder="e.g. Happy Birthday Ananya! ✨"
+        />
       </div>
 
-      <div class="status-note" id="statusNote">Loading 3D mesh...</div>
+      <div>
+        <span class="label">3. Photo Wrap Layout (Respects Handle Blank Zone)</span>
+        <div class="row-pills" id="layoutPills">
+          <button class="pill active" data-layout="dual">Front &amp; Back Photo</button>
+          <button class="pill" data-layout="wide">Wide Printable Area</button>
+          <button class="pill" data-layout="front">Front + Quote Back</button>
+        </div>
+      </div>
 
-      <button class="cta-btn" id="whatsappBtn">Order This Variant on WhatsApp</button>
+      <div>
+        <span class="label">4. Ceramic Base &amp; Handle Color</span>
+        <div class="row-pills" id="mugColorPills">
+          <button class="pill active" data-bg="#f8f8f6" data-text="#1c1917" data-name="Classic White">
+            <span class="color-dot" style="background:#f8f8f6;"></span>Classic White
+          </button>
+          <button class="pill" data-bg="#18181b" data-text="#f4d06f" data-name="Midnight Black">
+            <span class="color-dot" style="background:#18181b;"></span>Midnight Black
+          </button>
+          <button class="pill" data-bg="#f3d5d8" data-text="#4a1d24" data-name="Blush Rose">
+            <span class="color-dot" style="background:#f3d5d8;"></span>Blush Rose
+          </button>
+          <button class="pill" data-bg="#d4af37" data-text="#111111" data-name="Royal Gold">
+            <span class="color-dot" style="background:#d4af37;"></span>Royal Gold
+          </button>
+        </div>
+      </div>
+
+      <div class="status" id="statusBar">Blank unprinted zone preserved near the handle.</div>
+
+      <button class="cta" id="orderBtn">Order Custom Mug on WhatsApp</button>
     </div>
   </div>
 
-  <script>
-    const viewer = document.getElementById("garmentViewer");
-    const swatchGrid = document.getElementById("swatchGrid");
-    const materialSlotsEl = document.getElementById("materialSlots");
-    const statusNote = document.getElementById("statusNote");
-    const skuTitle = document.getElementById("skuTitle");
-    const skuPrice = document.getElementById("skuPrice");
-    const activeSlotLabel = document.getElementById("activeSlotLabel");
-
-    let activeMaterialIndex = 0;
-    let selectedVariantName = "Kanchipuram Crimson Zari Weave";
-    let selectedVariantPrice = "₹2,499";
-
-    // Pre-configured fabric variants generated via procedural canvas patterns
-    // (In production, replace `patternBuilder` with direct URLs to flat fabric JPGs)
-    const VARIANTS = [
-      {
-        name: "Kanchipuram Crimson Zari",
-        sub: "Royal Maroon & Gold Butta",
-        price: "₹2,499",
-        swatch: "#8b1538",
-        bg: "#8b1538",
-        accent: "#e5c158",
-        motif: "diamond"
-      },
-      {
-        name: "Peacock Emerald Silk",
-        sub: "Temple Border Weave",
-        price: "₹2,799",
-        swatch: "#0f5c4c",
-        bg: "#0f5c4c",
-        accent: "#f3d06b",
-        motif: "stripe"
-      },
-      {
-        name: "Mysore Royal Indigo",
-        sub: "Silver Zari Checks",
-        price: "₹2,199",
-        swatch: "#1e2952",
-        bg: "#1e2952",
-        accent: "#cbd5e1",
-        motif: "check"
-      },
-      {
-        name: "Haldi Marigold Festive",
-        sub: "Floral Jacquard Print",
-        price: "₹1,899",
-        swatch: "#d97706",
-        bg: "#d97706",
-        accent: "#7c2d12",
-        motif: "dots"
-      }
-    ];
-
-    // Generates a crisp tileable 512x512 fabric texture data URL on the fly
-    function createFabricPatternDataURL(variant) {
-      const canvas = document.createElement("canvas");
-      canvas.width = 512;
-      canvas.height = 512;
-      const ctx = canvas.getContext("2d");
-
-      ctx.fillStyle = variant.bg;
-      ctx.fillRect(0, 0, 512, 512);
-
-      // Subtle woven thread grain
-      ctx.strokeStyle = "rgba(255,255,255,0.06)";
-      ctx.lineWidth = 1;
-      for (let i = 0; i < 512; i += 8) {
-        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
-      }
-
-      ctx.strokeStyle = variant.accent;
-      ctx.fillStyle = variant.accent;
-      ctx.lineWidth = 3;
-
-      if (variant.motif === "diamond") {
-        for (let y = 32; y < 512; y += 64) {
-          for (let x = 32; x < 512; x += 64) {
-            ctx.beginPath();
-            ctx.moveTo(x, y - 14);
-            ctx.lineTo(x + 14, y);
-            ctx.lineTo(x, y + 14);
-            ctx.lineTo(x - 14, y);
-            ctx.closePath();
-            ctx.stroke();
-          }
-        }
-      } else if (variant.motif === "stripe") {
-        for (let y = 0; y < 512; y += 48) {
-          ctx.fillRect(0, y, 512, 6);
-          ctx.fillRect(0, y + 12, 512, 2);
-        }
-      } else if (variant.motif === "check") {
-        for (let i = 0; i < 512; i += 64) {
-          ctx.fillRect(i, 0, 3, 512);
-          ctx.fillRect(0, i, 512, 3);
-        }
-      } else if (variant.motif === "dots") {
-        for (let y = 24; y < 512; y += 48) {
-          for (let x = 24; x < 512; x += 48) {
-            ctx.beginPath();
-            ctx.arc(x, y, 7, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-      }
-
-      return canvas.toDataURL("image/png");
-    }
-
-    async function applyTextureToMaterial(imageUrl, labelText) {
-      if (!viewer.model || !viewer.model.materials.length) return;
-      try {
-        statusNote.textContent = "Applying fabric texture...";
-        const texture = await viewer.createTexture(imageUrl);
-        const targetMat = viewer.model.materials[activeMaterialIndex];
-        targetMat.pbrMetallicRoughness.setBaseColorFactor([1, 1, 1, 1]);
-        targetMat.pbrMetallicRoughness.baseColorTexture.setTexture(texture);
-        statusNote.textContent = "Active: " + labelText + " (Material Slot " + activeMaterialIndex + ")";
-      } catch (err) {
-        statusNote.textContent = "Texture error: " + err.message;
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
       }
     }
+  </script>
 
-    // Build Swatch Buttons
-    VARIANTS.forEach((v, idx) => {
-      const btn = document.createElement("button");
-      btn.className = "swatch-btn" + (idx === 0 ? " active" : "");
-      btn.innerHTML = `
-        <span class="swatch-dot" style="background:${v.swatch};"></span>
-        <span class="swatch-info">
-          <strong>${v.name}</strong>
-          <span>${v.sub} • ${v.price}</span>
-        </span>
-      `;
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".swatch-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        selectedVariantName = v.name;
-        selectedVariantPrice = v.price;
-        skuTitle.textContent = v.name;
-        skuPrice.textContent = v.price;
-        applyTextureToMaterial(createFabricPatternDataURL(v), v.name);
-      });
-      swatchGrid.appendChild(btn);
+  <script type="module">
+    import * as THREE from "three";
+
+    const container = document.getElementById("canvasWrap");
+    const statusBar = document.getElementById("statusBar");
+
+    // Scene, Camera & Renderer
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(
+      36,
+      container.clientWidth / container.clientHeight,
+      0.1,
+      100
+    );
+    camera.position.set(0, 0.95, 3.35);
+    camera.lookAt(0, 0.58, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    container.appendChild(renderer.domElement);
+
+    // Studio Lighting
+    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+
+    const keyLight = new THREE.DirectionalLight(0xfff8eb, 1.85);
+    keyLight.position.set(2.8, 4.2, 3.2);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xd4af37, 0.7);
+    fillLight.position.set(-3, 2, -2.5);
+    scene.add(fillLight);
+
+    // Coaster Base
+    const coaster = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.75, 0.82, 0.05, 64),
+      new THREE.MeshStandardMaterial({ color: 0x1a1724, roughness: 0.45, metalness: 0.5 })
+    );
+    coaster.position.y = 0.025;
+    coaster.receiveShadow = true;
+    scene.add(coaster);
+
+    // Mug State
+    const state = {
+      uploadedImg: null,
+      fileName: "Sample Photo",
+      caption: "",
+      layout: "dual", // 'dual' | 'wide' | 'front'
+      mugColorHex: "#f8f8f6",
+      textColorHex: "#1c1917",
+      mugColorName: "Classic White",
+      showGuide: false
+    };
+
+    // Print Canvas (2048 x 860)
+    // Left edge (0..300) and Right edge (1748..2048) sit around the handle -> kept blank!
+    const printCanvas = document.createElement("canvas");
+    printCanvas.width = 2048;
+    printCanvas.height = 860;
+    const pCtx = printCanvas.getContext("2d");
+
+    const wrapTexture = new THREE.CanvasTexture(printCanvas);
+    wrapTexture.colorSpace = THREE.SRGBColorSpace;
+    wrapTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    const outerPrintMat = new THREE.MeshStandardMaterial({
+      map: wrapTexture,
+      roughness: 0.18,
+      metalness: 0.04
     });
 
-    // Populate Material Slots once the .glb loads
-    viewer.addEventListener("load", () => {
-      const mats = viewer.model.materials;
-      materialSlotsEl.innerHTML = "";
-      mats.forEach((mat, index) => {
-        const pill = document.createElement("button");
-        pill.className = "pill-btn" + (index === 0 ? " active" : "");
-        pill.textContent = mat.name ? mat.name : "Slot " + index;
-        pill.addEventListener("click", () => {
-          document.querySelectorAll("#materialSlots .pill-btn").forEach(p => p.classList.remove("active"));
-          pill.classList.add("active");
-          activeMaterialIndex = index;
-          activeSlotLabel.textContent = "Target Material: " + pill.textContent;
-        });
-        materialSlotsEl.appendChild(pill);
-      });
-
-      // Apply first fabric automatically on load
-      applyTextureToMaterial(createFabricPatternDataURL(VARIANTS[0]), VARIANTS[0].name);
+    const ceramicBodyMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(state.mugColorHex),
+      roughness: 0.18,
+      metalness: 0.04
     });
 
-    // Fabric Sheen / Roughness Controls
-    document.querySelectorAll("#finishRow .pill-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#finishRow .pill-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        if (!viewer.model) return;
-        const mat = viewer.model.materials[activeMaterialIndex];
-        mat.pbrMetallicRoughness.setRoughnessFactor(parseFloat(btn.dataset.roughness));
-        mat.pbrMetallicRoughness.setMetallicFactor(parseFloat(btn.dataset.metal));
-      });
-    });
+    // Build 3D Mug Group
+    const mugGroup = new THREE.Group();
+    mugGroup.position.y = 0.05;
+    scene.add(mugGroup);
 
-    // Custom Flat Fabric Image Uploader (2D JPG/PNG -> 3D Wrap)
-    document.getElementById("fabricUpload").addEventListener("change", (e) => {
+    const mugRadius = 0.44;
+    const mugHeight = 1.04;
+    const wallThickness = 0.036;
+
+    const outerWallGeo = new THREE.CylinderGeometry(mugRadius, mugRadius, mugHeight, 72, 1, true);
+    outerWallGeo.rotateY(-Math.PI / 2);
+    const outerWall = new THREE.Mesh(outerWallGeo, outerPrintMat);
+    outerWall.position.y = mugHeight / 2;
+    outerWall.castShadow = true;
+    mugGroup.add(outerWall);
+
+    const innerRadius = mugRadius - wallThickness;
+    const innerWallGeo = new THREE.CylinderGeometry(
+      innerRadius,
+      innerRadius,
+      mugHeight - 0.06,
+      72,
+      1,
+      true
+    );
+    innerWallGeo.scale(-1, 1, 1);
+    const innerWall = new THREE.Mesh(innerWallGeo, ceramicBodyMat);
+    innerWall.position.y = mugHeight / 2 + 0.03;
+    mugGroup.add(innerWall);
+
+    const lipGeo = new THREE.TorusGeometry(
+      mugRadius - wallThickness / 2,
+      wallThickness / 2,
+      20,
+      72
+    );
+    lipGeo.rotateX(Math.PI / 2);
+    const lipMesh = new THREE.Mesh(lipGeo, ceramicBodyMat);
+    lipMesh.position.y = mugHeight;
+    mugGroup.add(lipMesh);
+
+    const innerFloor = new THREE.Mesh(
+      new THREE.CircleGeometry(innerRadius, 64),
+      ceramicBodyMat
+    );
+    innerFloor.rotation.x = -Math.PI / 2;
+    innerFloor.position.y = 0.06;
+    mugGroup.add(innerFloor);
+
+    const outerBottom = new THREE.Mesh(
+      new THREE.CylinderGeometry(mugRadius, mugRadius * 0.96, 0.06, 64),
+      ceramicBodyMat
+    );
+    outerBottom.position.y = 0.03;
+    mugGroup.add(outerBottom);
+
+    // Sculpted C-Shaped Mug Handle on the Right Side (+X)
+    const handleCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(mugRadius - 0.02, 0.84, 0),
+      new THREE.Vector3(mugRadius + 0.24, 0.86, 0),
+      new THREE.Vector3(mugRadius + 0.31, 0.52, 0),
+      new THREE.Vector3(mugRadius + 0.24, 0.18, 0),
+      new THREE.Vector3(mugRadius - 0.02, 0.20, 0)
+    ]);
+    const handleGeo = new THREE.TubeGeometry(handleCurve, 44, 0.048, 20, false);
+    const handleMesh = new THREE.Mesh(handleGeo, ceramicBodyMat);
+    handleMesh.castShadow = true;
+    mugGroup.add(handleMesh);
+
+    function drawPhotoSlot(ctx, img, x, y, w, h, radius = 26) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, radius);
+      ctx.clip();
+
+      if (img) {
+        const imgRatio = img.width / img.height;
+        const boxRatio = w / h;
+        let drawW, drawH, offsetX, offsetY;
+        if (imgRatio > boxRatio) {
+          drawH = h;
+          drawW = h * imgRatio;
+          offsetX = x - (drawW - w) / 2;
+          offsetY = y;
+        } else {
+          drawW = w;
+          drawH = w / imgRatio;
+          offsetX = x;
+          offsetY = y - (drawH - h) / 2;
+        }
+        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+      } else {
+        const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+        grad.addColorStop(0, "#d4af37");
+        grad.addColorStop(0.5, "#f3dc8b");
+        grad.addColorStop(1, "#b5851b");
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, w, h);
+
+        ctx.fillStyle = "#18151c";
+        ctx.font = "bold 40px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("YOUR PHOTO HERE", x + w / 2, y + h / 2 - 10);
+        ctx.font = "25px sans-serif";
+        ctx.fillText("Safe clear of handle area", x + w / 2, y + h / 2 + 34);
+      }
+
+      ctx.restore();
+    }
+
+    function renderMugTexture() {
+      const W = printCanvas.width;
+      const H = printCanvas.height;
+
+      // 1. Fill entire mug wrap with solid ceramic base color first
+      // This guarantees an unprinted blank margin near the handle
+      pCtx.fillStyle = state.mugColorHex;
+      pCtx.fillRect(0, 0, W, H);
+
+      // Safe printable horizontal span: from X = 310 to X = 1738 (leaves ~15% blank zone on both sides of handle)
+      const safeLeft = 310;
+      const safeRight = W - 310;
+      const safeWidth = safeRight - safeLeft;
+
+      if (state.showGuide) {
+        pCtx.save();
+        pCtx.strokeStyle = "#ef4444";
+        pCtx.lineWidth = 6;
+        pCtx.setLineDash([18, 12]);
+        pCtx.strokeRect(safeLeft, 30, safeWidth, H - 60);
+        pCtx.restore();
+      }
+
+      const hasCaption = state.caption.trim().length > 0;
+      const photoTop = 75;
+      const photoHeight = hasCaption ? H - 225 : H - 150;
+
+      if (state.layout === "wide") {
+        // Single wide banner inside the safe zone (leaves blank area near handle)
+        drawPhotoSlot(pCtx, state.uploadedImg, safeLeft + 24, photoTop, safeWidth - 48, photoHeight, 24);
+        if (hasCaption) {
+          drawCaptionBanner(W * 0.5, H - 78);
+        }
+      } else if (state.layout === "dual") {
+        // Two balanced panels inside the safe zone (Front & Back)
+        const slotW = 580;
+        drawPhotoSlot(pCtx, state.uploadedImg, safeLeft + 55, photoTop, slotW, photoHeight);
+        drawPhotoSlot(pCtx, state.uploadedImg, safeRight - 55 - slotW, photoTop, slotW, photoHeight);
+        if (hasCaption) {
+          drawCaptionBanner(safeLeft + 55 + slotW / 2, H - 78);
+          drawCaptionBanner(safeRight - 55 - slotW / 2, H - 78);
+        }
+      } else {
+        // Front photo + Back dedication message inside safe zone
+        const slotW = 600;
+        const frontX = safeLeft + 50;
+        drawPhotoSlot(pCtx, state.uploadedImg, frontX, photoTop, slotW, photoHeight);
+        if (hasCaption) {
+          drawCaptionBanner(frontX + slotW / 2, H - 78);
+        }
+
+        const backCenterX = safeRight - 340;
+        pCtx.fillStyle = state.textColorHex;
+        pCtx.font = "bold 48px Georgia, serif";
+        pCtx.textAlign = "center";
+        pCtx.fillText(
+          hasCaption ? state.caption.trim() : "Crafted With Love ✨",
+          backCenterX,
+          H / 2 + 16
+        );
+      }
+
+      wrapTexture.needsUpdate = true;
+    }
+
+    function drawCaptionBanner(centerX, yPos) {
+      pCtx.fillStyle = state.textColorHex;
+      pCtx.font = "bold 42px Georgia, serif";
+      pCtx.textAlign = "center";
+      pCtx.fillText(state.caption.trim(), centerX, yPos);
+    }
+
+    renderMugTexture();
+
+    // Photo Upload
+    document.getElementById("photoInput").addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      const objectUrl = URL.createObjectURL(file);
-      selectedVariantName = file.name.replace(/\.[^/.]+$/, "");
-      skuTitle.textContent = selectedVariantName + " (Custom Fabric)";
-      applyTextureToMaterial(objectUrl, selectedVariantName);
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          state.uploadedImg = img;
+          state.fileName = file.name;
+          renderMugTexture();
+          mugGroup.rotation.y = 0;
+          statusBar.textContent = `Loaded "${file.name}" — unprinted blank zone kept near handle.`;
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
     });
 
-    // 1-Tap WhatsApp Order CTA
-    document.getElementById("whatsappBtn").addEventListener("click", () => {
-      const phone = "919999999999"; // Replace with store WhatsApp number
+    // Live Caption
+    document.getElementById("captionInput").addEventListener("input", (e) => {
+      state.caption = e.target.value;
+      renderMugTexture();
+    });
+
+    // Layout Switcher
+    document.querySelectorAll("#layoutPills .pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#layoutPills .pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.layout = btn.dataset.layout;
+        renderMugTexture();
+      });
+    });
+
+    // Mug Color Switcher
+    document.querySelectorAll("#mugColorPills .pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#mugColorPills .pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.mugColorHex = btn.dataset.bg;
+        state.textColorHex = btn.dataset.text;
+        state.mugColorName = btn.dataset.name;
+        ceramicBodyMat.color.set(state.mugColorHex);
+        renderMugTexture();
+      });
+    });
+
+    // Safe Zone Guide Toggle
+    const guideBtn = document.getElementById("guideBtn");
+    guideBtn.addEventListener("click", () => {
+      state.showGuide = !state.showGuide;
+      guideBtn.textContent = "Safe Zone Guide: " + (state.showGuide ? "ON" : "OFF");
+      guideBtn.classList.toggle("active", state.showGuide);
+      renderMugTexture();
+    });
+
+    // Stage Controls
+    let autoRotate = true;
+    const spinToggleBtn = document.getElementById("spinToggleBtn");
+
+    spinToggleBtn.addEventListener("click", () => {
+      autoRotate = !autoRotate;
+      spinToggleBtn.textContent = "Auto-Rotate: " + (autoRotate ? "ON" : "OFF");
+    });
+
+    document.getElementById("frontViewBtn").addEventListener("click", () => {
+      autoRotate = false;
+      spinToggleBtn.textContent = "Auto-Rotate: OFF";
+      mugGroup.rotation.y = 0;
+    });
+
+    // WhatsApp Order
+    document.getElementById("orderBtn").addEventListener("click", () => {
+      const phone = "919999999999";
+      const captionNote = state.caption.trim() ? ` | Caption: "${state.caption.trim()}"` : "";
       const msg = encodeURIComponent(
-        `Hi! I previewed "${selectedVariantName}" (${selectedVariantPrice}) in 3D/AR and would like to order it.`
+        `Hi! I want to order a Custom 3D Photo Mug (₹349) — Color: ${state.mugColorName}, Layout: ${state.layout}${captionNote}. I will share my photo here.`
       );
       window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
     });
+
+    // Drag & Zoom
+    let isDragging = false;
+    let prevX = 0;
+    let prevY = 0;
+
+    container.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      prevX = e.clientX;
+      prevY = e.clientY;
+    });
+
+    window.addEventListener("pointerup", () => { isDragging = false; });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      prevX = e.clientX;
+      prevY = e.clientY;
+      mugGroup.rotation.y += dx * 0.012;
+      mugGroup.rotation.x = Math.max(-0.45, Math.min(0.45, mugGroup.rotation.x + dy * 0.008));
+    });
+
+    container.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      camera.position.z = Math.min(4.8, Math.max(1.9, camera.position.z + e.deltaY * 0.002));
+    }, { passive: false });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (autoRotate && !isDragging) {
+        mugGroup.rotation.y += 0.007;
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
   </script>
 </body>
 </html>
