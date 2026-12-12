@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Custom Photo Mug Studio — Multi-Layer Design &amp; Transform</title>
+  <title>3D Custom Photo Mug Studio — 360° Layer Rotation</title>
   <style>
     :root {
       --bg: #0b0b0e;
@@ -301,7 +301,7 @@
     <div class="card">
       <div class="stage-top">
         <span class="brand-tag">CUSTOM GIFT STUDIO • 3D MUG</span>
-        <span class="pill-badge">MULTI-LAYER + HANDLE SAFE ZONE</span>
+        <span class="pill-badge">360° LAYER ROTATION + SAFE ZONE</span>
       </div>
 
       <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
@@ -318,13 +318,13 @@
       </div>
     </div>
 
-    <!-- Right: Add Photos, Stickers, Text & Transform Controls -->
+    <!-- Right: Photo Upload, Text & Transform Controls -->
     <div class="card controls">
       <div>
         <span class="pill-badge">PERSONALIZED KEEPSAKE</span>
-        <h1>Custom Photo &amp; Design Mug</h1>
+        <h1>Custom Photo &amp; Message Mug</h1>
         <p class="desc">
-          Add multiple photos, text, or decorative badges, then move, scale, and rotate each layer inside the printable safe zone.
+          Upload one or multiple photos, add custom text, and move, scale, or rotate (0°–360°) each layer inside the handle safe zone.
         </p>
         <div class="price-row">
           <span class="price">₹349</span>
@@ -342,17 +342,7 @@
       </div>
 
       <div>
-        <span class="label">2. Add Decorative Design / Sticker</span>
-        <div class="row-pills" id="stickerPills">
-          <button class="pill" data-sticker="frame">+ Gold Frame</button>
-          <button class="pill" data-sticker="heart">+ Love Heart</button>
-          <button class="pill" data-sticker="sparkle">+ Starburst</button>
-          <button class="pill" data-sticker="ribbon">+ Gift Banner</button>
-        </div>
-      </div>
-
-      <div>
-        <span class="label">3. Add Text Layer</span>
+        <span class="label">2. Add Text Layer</span>
         <div class="input-row">
           <input
             type="text"
@@ -366,7 +356,7 @@
       </div>
 
       <div>
-        <span class="label">4. Active Layer (Select to Move / Scale / Rotate)</span>
+        <span class="label">3. Active Layer (Select to Move / Scale / Rotate)</span>
         <div class="row-pills" id="layerList"></div>
       </div>
 
@@ -399,13 +389,13 @@
 
         <div class="slider-line">
           <span>Rotate</span>
-          <input type="range" id="rotSlider" min="-45" max="45" value="0" />
+          <input type="range" id="rotSlider" min="0" max="360" value="0" />
           <span class="slider-val" id="rotVal">0°</span>
         </div>
       </div>
 
       <div>
-        <span class="label">5. Ceramic Base Color</span>
+        <span class="label">4. Ceramic Base Color</span>
         <div class="row-pills" id="mugColorPills">
           <button class="pill active" data-bg="#f8f8f6" data-text="#1c1917" data-name="Classic White">
             <span class="color-dot" style="background:#f8f8f6;"></span>Classic White
@@ -422,7 +412,7 @@
         </div>
       </div>
 
-      <div class="status" id="statusBar">Select any layer and use sliders to move, scale, or rotate.</div>
+      <div class="status" id="statusBar">Rotate slider now supports full 0° to 360° spin.</div>
 
       <button class="cta" id="orderBtn">Order Custom Mug on WhatsApp</button>
     </div>
@@ -574,19 +564,17 @@
     handleMesh.castShadow = true;
     mugGroup.add(handleMesh);
 
-    // Multi-Layer State
-    // nx: -1..1 across printable safe width; ny: -1..1 vertically across mug height
+    // Multi-Layer State (Photos + Text layers only)
     let nextLayerId = 1;
     const state = {
       layers: [
         {
           id: nextLayerId++,
           name: "Sample Photo",
-          type: "placeholder", // 'placeholder' | 'photo' | 'text' | 'sticker'
+          type: "placeholder", // 'placeholder' | 'photo' | 'text'
           img: null,
           text: "",
-          sticker: "",
-          nx: 0.25, // slightly right of center (front-facing side)
+          nx: 0.25,
           ny: 0,
           scale: 1.0,
           rotDeg: 0
@@ -636,7 +624,7 @@
         ctx.textAlign = "center";
         ctx.fillText("YOUR PHOTO", 0, -10);
         ctx.font = "22px sans-serif";
-        ctx.fillText("Move & scale freely", 0, 30);
+        ctx.fillText("Move, scale & 360° rotate", 0, 30);
       } else if (layer.type === "photo" && layer.img) {
         const baseW = 460;
         const ratio = layer.img.height / layer.img.width;
@@ -653,45 +641,8 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(layer.text, 0, 0);
-      } else if (layer.type === "sticker") {
-        if (layer.sticker === "frame") {
-          ctx.strokeStyle = "#d4af37";
-          ctx.lineWidth = 10;
-          ctx.strokeRect(-250, -270, 500, 540);
-        } else if (layer.sticker === "heart") {
-          ctx.fillStyle = "#e11d48";
-          ctx.beginPath();
-          ctx.moveTo(0, 55);
-          ctx.bezierCurveTo(-90, -20, -110, -110, -45, -110);
-          ctx.bezierCurveTo(-15, -110, 0, -82, 0, -68);
-          ctx.bezierCurveTo(0, -82, 15, -110, 45, -110);
-          ctx.bezierCurveTo(110, -110, 90, -20, 0, 55);
-          ctx.fill();
-        } else if (layer.sticker === "sparkle") {
-          ctx.fillStyle = "#f2d26b";
-          ctx.beginPath();
-          for (let i = 0; i < 8; i++) {
-            const r = i % 2 === 0 ? 95 : 32;
-            const a = (i * Math.PI) / 4;
-            if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-            else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-          }
-          ctx.closePath();
-          ctx.fill();
-        } else if (layer.sticker === "ribbon") {
-          ctx.fillStyle = "#d4af37";
-          ctx.beginPath();
-          ctx.roundRect(-230, -42, 460, 84, 16);
-          ctx.fill();
-          ctx.fillStyle = "#141218";
-          ctx.font = "bold 30px sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("SPECIAL GIFT", 0, 2);
-        }
       }
 
-      // Highlight selected layer border when Safe Zone Guide is ON
       if (state.showGuide && layer.id === state.selectedId) {
         ctx.strokeStyle = "#38bdf8";
         ctx.lineWidth = 4;
@@ -706,7 +657,6 @@
       const W = printCanvas.width;
       const H = printCanvas.height;
 
-      // Blank ceramic base around handle
       pCtx.fillStyle = state.mugColorHex;
       pCtx.fillRect(0, 0, W, H);
 
@@ -769,16 +719,17 @@
       const pct = Math.round(active.scale * 100);
       const xPos = Math.round(active.nx * 100);
       const yPos = Math.round(active.ny * 100);
+      const deg = ((active.rotDeg % 360) + 360) % 360;
 
       scaleSlider.value = pct;
       xSlider.value = xPos;
       ySlider.value = yPos;
-      rotSlider.value = active.rotDeg;
+      rotSlider.value = deg;
 
       scaleVal.textContent = `${pct}%`;
       xVal.textContent = `${xPos}`;
       yVal.textContent = `${yPos}`;
-      rotVal.textContent = `${active.rotDeg}°`;
+      rotVal.textContent = `${deg}°`;
     }
 
     // Transform Sliders
@@ -837,7 +788,6 @@
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
 
-      // Remove initial sample placeholder once real photo is uploaded
       if (state.layers.length === 1 && state.layers[0].type === "placeholder") {
         state.layers = [];
       }
@@ -855,7 +805,6 @@
               type: "photo",
               img,
               text: "",
-              sticker: "",
               nx: Math.max(-0.7, Math.min(0.7, offsetShift)),
               ny: 0,
               scale: 1.0,
@@ -865,7 +814,7 @@
             mugGroup.rotation.y = 0;
             renderMug();
             if (i === files.length - 1) {
-              statusBar.textContent = `Added ${files.length} photo(s) — use sliders to move & resize.`;
+              statusBar.textContent = `Added ${files.length} photo(s) — move, scale, or 360° rotate.`;
             }
           };
           img.src = ev.target.result;
@@ -873,35 +822,6 @@
         reader.readAsDataURL(file);
       });
       e.target.value = "";
-    });
-
-    // Add Decorative Stickers / Designs
-    document.querySelectorAll("#stickerPills .pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const kind = btn.dataset.sticker;
-        const labels = {
-          frame: "Gold Frame",
-          heart: "Love Heart",
-          sparkle: "Starburst",
-          ribbon: "Gift Banner"
-        };
-        const id = nextLayerId++;
-        state.layers.push({
-          id,
-          name: labels[kind] || "Design",
-          type: "sticker",
-          img: null,
-          text: "",
-          sticker: kind,
-          nx: 0,
-          ny: 0,
-          scale: 1.0,
-          rotDeg: 0
-        });
-        state.selectedId = id;
-        renderMug();
-        statusBar.textContent = `Added "${labels[kind]}" design — move & scale as desired.`;
-      });
     });
 
     // Add Text Layer
@@ -919,7 +839,6 @@
         type: "text",
         img: null,
         text: val,
-        sticker: "",
         nx: 0,
         ny: 0.55,
         scale: 1.0,
@@ -971,7 +890,9 @@
     // WhatsApp Order
     document.getElementById("orderBtn").addEventListener("click", () => {
       const phone = "919999999999";
-      const summary = state.layers.map((l) => `${l.name} (${Math.round(l.scale * 100)}%)`).join(", ");
+      const summary = state.layers
+        .map((l) => `${l.name} (${Math.round(l.scale * 100)}%, ${l.rotDeg}°)`)
+        .join(", ");
       const msg = encodeURIComponent(
         `Hi! I customized a 3D Mug (₹349) — Color: ${state.mugColorName} | Layers: ${summary}. Ready to share photos.`
       );
