@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Custom Photo Mug Studio — 360° Layer Rotation</title>
+  <title>3D Custom Photo Mug Studio — 250% Scale &amp; Delete Fix</title>
   <style>
     :root {
       --bg: #0b0b0e;
@@ -301,7 +301,7 @@
     <div class="card">
       <div class="stage-top">
         <span class="brand-tag">CUSTOM GIFT STUDIO • 3D MUG</span>
-        <span class="pill-badge">360° LAYER ROTATION + SAFE ZONE</span>
+        <span class="pill-badge">UP TO 250% SCALE + SAFE ZONE</span>
       </div>
 
       <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
@@ -324,7 +324,7 @@
         <span class="pill-badge">PERSONALIZED KEEPSAKE</span>
         <h1>Custom Photo &amp; Message Mug</h1>
         <p class="desc">
-          Upload one or multiple photos, add custom text, and move, scale, or rotate (0°–360°) each layer inside the handle safe zone.
+          Upload one or multiple photos, add custom text, and move, scale (up to 250%), or rotate (0°–360°) each layer inside the handle safe zone.
         </p>
         <div class="price-row">
           <span class="price">₹349</span>
@@ -371,7 +371,7 @@
 
         <div class="slider-line">
           <span>Scale</span>
-          <input type="range" id="scaleSlider" min="25" max="180" value="100" />
+          <input type="range" id="scaleSlider" min="25" max="250" value="100" />
           <span class="slider-val" id="scaleVal">100%</span>
         </div>
 
@@ -412,7 +412,7 @@
         </div>
       </div>
 
-      <div class="status" id="statusBar">Rotate slider now supports full 0° to 360° spin.</div>
+      <div class="status" id="statusBar">Scale supports up to 250% and Delete removes any selected layer.</div>
 
       <button class="cta" id="orderBtn">Order Custom Mug on WhatsApp</button>
     </div>
@@ -564,23 +564,26 @@
     handleMesh.castShadow = true;
     mugGroup.add(handleMesh);
 
-    // Multi-Layer State (Photos + Text layers only)
     let nextLayerId = 1;
+
+    function createPlaceholderLayer() {
+      return {
+        id: nextLayerId++,
+        name: "Sample Photo",
+        type: "placeholder",
+        img: null,
+        text: "",
+        nx: 0.25,
+        ny: 0,
+        scale: 1.0,
+        rotDeg: 0
+      };
+    }
+
+    const initialLayer = createPlaceholderLayer();
     const state = {
-      layers: [
-        {
-          id: nextLayerId++,
-          name: "Sample Photo",
-          type: "placeholder", // 'placeholder' | 'photo' | 'text'
-          img: null,
-          text: "",
-          nx: 0.25,
-          ny: 0,
-          scale: 1.0,
-          rotDeg: 0
-        }
-      ],
-      selectedId: 1,
+      layers: [initialLayer],
+      selectedId: initialLayer.id,
       mugColorHex: "#f8f8f6",
       textColorHex: "#1c1917",
       mugColorName: "Classic White",
@@ -716,7 +719,7 @@
       }
 
       activeLayerTitle.textContent = `Selected: ${active.name}`;
-      const pct = Math.round(active.scale * 100);
+      const pct = Math.min(250, Math.max(25, Math.round(active.scale * 100)));
       const xPos = Math.round(active.nx * 100);
       const yPos = Math.round(active.ny * 100);
       const deg = ((active.rotDeg % 360) + 360) % 360;
@@ -736,7 +739,8 @@
     scaleSlider.addEventListener("input", () => {
       const active = getSelectedLayer();
       if (!active) return;
-      active.scale = parseInt(scaleSlider.value, 10) / 100;
+      const pct = Math.min(250, Math.max(25, parseInt(scaleSlider.value, 10) || 100));
+      active.scale = pct / 100;
       renderMug();
     });
 
@@ -757,7 +761,7 @@
     rotSlider.addEventListener("input", () => {
       const active = getSelectedLayer();
       if (!active) return;
-      active.rotDeg = parseInt(rotSlider.value, 10);
+      active.rotDeg = parseInt(rotSlider.value, 10) || 0;
       renderMug();
     });
 
@@ -773,14 +777,21 @@
     });
 
     document.getElementById("deleteLayerBtn").addEventListener("click", () => {
-      if (state.layers.length <= 1) {
-        statusBar.textContent = "Keep at least one layer on the mug.";
-        return;
+      const target = getSelectedLayer();
+      if (!target) return;
+      const removedName = target.name;
+      state.layers = state.layers.filter((l) => l.id !== target.id);
+
+      if (state.layers.length === 0) {
+        const fresh = createPlaceholderLayer();
+        state.layers.push(fresh);
+        state.selectedId = fresh.id;
+        statusBar.textContent = `Deleted "${removedName}" — restored sample slot.`;
+      } else {
+        state.selectedId = state.layers[state.layers.length - 1].id;
+        statusBar.textContent = `Deleted "${removedName}".`;
       }
-      state.layers = state.layers.filter((l) => l.id !== state.selectedId);
-      state.selectedId = state.layers[state.layers.length - 1].id;
       renderMug();
-      statusBar.textContent = "Removed selected layer.";
     });
 
     // Upload Single or Multiple Photos
@@ -814,7 +825,7 @@
             mugGroup.rotation.y = 0;
             renderMug();
             if (i === files.length - 1) {
-              statusBar.textContent = `Added ${files.length} photo(s) — move, scale, or 360° rotate.`;
+              statusBar.textContent = `Added ${files.length} photo(s) — scale up to 250%, move, or 360° rotate.`;
             }
           };
           img.src = ev.target.result;
