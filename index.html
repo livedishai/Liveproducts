@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Custom Photo Mug Studio — Single 15s 360° Spin &amp; Clean Video</title>
+  <title>3D Custom Photo Mug Studio — Auto-Clipped Safe Print Zone</title>
   <style>
     :root {
       --bg: #0b0b0e;
@@ -400,12 +400,11 @@
     <div class="card">
       <div class="stage-top">
         <span class="brand-tag">CUSTOM GIFT STUDIO • 3D MUG</span>
-        <span class="pill-badge">300 DPI SUBLIMATION + 15S SINGLE SPIN</span>
+        <span class="pill-badge">AUTO-CLIPPED SAFE ZONE + 300 DPI EXPORT</span>
       </div>
 
       <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
         <div class="stage-controls">
-          <button class="stage-btn" id="guideBtn">Safe Zone Guide: OFF</button>
           <button class="stage-btn" id="frontViewBtn">Front Print View</button>
           <button class="stage-btn" id="spinToggleBtn">Auto-Rotate: ON</button>
         </div>
@@ -423,7 +422,7 @@
         <span class="pill-badge">PRODUCTION-READY STUDIO</span>
         <h1>Custom Photo &amp; Message Mug</h1>
         <p class="desc">
-          Design your mug in 3D, then export a 15-second single-spin 360° preview video (no guide lines) or a mirrored 300 DPI sublimation print sheet.
+          Upload photos and custom text—anything outside the printable area near the handle and rims is automatically masked so your preview matches the final print.
         </p>
         <div class="price-row">
           <span class="price">₹349</span>
@@ -558,7 +557,7 @@
             🖨️ Sublimation Sheet<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">Mirrored • 200×85mm @ 300 DPI</span>
           </button>
           <button class="export-btn" id="exportLoopBtn">
-            🎬 15s Single 360° Spin<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">No Guide Lines • Ready to Share</span>
+            🎬 15s Single 360° Spin<br><span style="font-size:10.5px; font-weight:400; color:var(--muted);">Clean Preview • Ready to Share</span>
           </button>
         </div>
       </div>
@@ -640,9 +639,11 @@
       const TEX_W = 2048;
       const TEX_H = 860;
       const SAFE_MARGIN_TEX = 310;
+      const SAFE_TOP_TEX = 28;
       const EXPORT_W = 2362;
       const EXPORT_H = 1004;
       const SAFE_MARGIN_EXP = 355;
+      const SAFE_TOP_EXP = 32;
 
       const printCanvas = document.createElement("canvas");
       printCanvas.width = TEX_W;
@@ -759,8 +760,7 @@
         selectedId: initialLayer.id,
         mugColorHex: "#f8f8f6",
         defaultTextColor: "#1c1917",
-        mugColorName: "Classic White",
-        showGuide: false
+        mugColorName: "Classic White"
       };
 
       function getSelectedLayer() {
@@ -824,33 +824,32 @@
         ctx.restore();
       }
 
-      function drawDesignOntoContext(targetCtx, W, H, safeMargin, includeGuide) {
+      function drawDesignOntoContext(targetCtx, W, H, safeMargin, safeTop) {
+        // Fill full mug surface with ceramic base color
         targetCtx.fillStyle = state.mugColorHex;
         targetCtx.fillRect(0, 0, W, H);
 
         const safeLeft = safeMargin;
         const safeRight = W - safeMargin;
         const safeWidth = safeRight - safeLeft;
+        const safeHeight = H - safeTop * 2;
         const unitScale = H / TEX_H;
 
-        if (includeGuide) {
-          targetCtx.save();
-          targetCtx.strokeStyle = "#ef4444";
-          targetCtx.lineWidth = Math.max(5, 6 * unitScale);
-          targetCtx.setLineDash([18 * unitScale, 12 * unitScale]);
-          targetCtx.beginPath();
-          targetCtx.rect(safeLeft, 28 * unitScale, safeWidth, H - 56 * unitScale);
-          targetCtx.stroke();
-          targetCtx.restore();
-        }
+        // Hard clip to the printable safe zone so anything outside is invisible
+        targetCtx.save();
+        targetCtx.beginPath();
+        targetCtx.rect(safeLeft, safeTop, safeWidth, safeHeight);
+        targetCtx.clip();
 
         state.layers.forEach((layer) => {
           drawLayerItem(targetCtx, layer, safeLeft, safeWidth, H, unitScale);
         });
+
+        targetCtx.restore();
       }
 
       function renderMug() {
-        drawDesignOntoContext(pCtx, TEX_W, TEX_H, SAFE_MARGIN_TEX, state.showGuide);
+        drawDesignOntoContext(pCtx, TEX_W, TEX_H, SAFE_MARGIN_TEX, SAFE_TOP_TEX);
         wrapTexture.needsUpdate = true;
         syncUI();
       }
@@ -861,7 +860,7 @@
         cleanCanvas.width = EXPORT_W;
         cleanCanvas.height = EXPORT_H;
         const cleanCtx = cleanCanvas.getContext("2d");
-        drawDesignOntoContext(cleanCtx, EXPORT_W, EXPORT_H, SAFE_MARGIN_EXP, false);
+        drawDesignOntoContext(cleanCtx, EXPORT_W, EXPORT_H, SAFE_MARGIN_EXP, SAFE_TOP_EXP);
 
         const mirrorCanvas = document.createElement("canvas");
         mirrorCanvas.width = EXPORT_W;
@@ -893,10 +892,9 @@
         }, "image/png");
       });
 
-      // 2. Export 15s Single 360° Spin Video with Safe-Zone Guide Disabled
+      // 2. Export 15s Single 360° Spin Video
       let isRecordingLoop = false;
       const exportLoopBtn = document.getElementById("exportLoopBtn");
-      const guideBtn = document.getElementById("guideBtn");
 
       exportLoopBtn.addEventListener("click", () => {
         if (isRecordingLoop) return;
@@ -908,16 +906,7 @@
         isRecordingLoop = true;
         exportLoopBtn.disabled = true;
         const prevAutoRotate = autoRotate;
-        const prevGuideState = state.showGuide;
         autoRotate = false;
-
-        // Force safe-zone guide OFF during video recording so no red marker appears
-        if (state.showGuide) {
-          state.showGuide = false;
-          guideBtn.textContent = "Safe Zone Guide: OFF";
-          guideBtn.classList.remove("active");
-          renderMug();
-        }
 
         mugGroup.rotation.x = 0;
         mugGroup.rotation.y = 0;
@@ -945,18 +934,10 @@
           a.click();
           setTimeout(() => URL.revokeObjectURL(url), 5000);
 
-          // Restore previous safe-zone guide state after recording finishes
-          if (prevGuideState) {
-            state.showGuide = true;
-            guideBtn.textContent = "Safe Zone Guide: ON";
-            guideBtn.classList.add("active");
-            renderMug();
-          }
-
           isRecordingLoop = false;
           exportLoopBtn.disabled = false;
           autoRotate = prevAutoRotate;
-          statusBar.textContent = "Downloaded 15s single-spin 360° video with safe-zone guide hidden.";
+          statusBar.textContent = "Downloaded 15s single-spin 360° video.";
         };
 
         recorder.start();
@@ -968,9 +949,8 @@
           const elapsed = now - startTime;
           const t = Math.min(1, elapsed / durationMs);
           const remainingSec = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
-          statusBar.textContent = `Recording 15s single 360° spin (guide hidden)... ${remainingSec}s left`;
+          statusBar.textContent = `Recording 15s single 360° spin... ${remainingSec}s left`;
 
-          // Single 360° rotation across the full 15 seconds
           mugGroup.rotation.y = t * Math.PI * 2;
           renderer.render(scene, camera);
 
@@ -1271,13 +1251,6 @@
         });
       });
 
-      guideBtn.addEventListener("click", () => {
-        state.showGuide = !state.showGuide;
-        guideBtn.textContent = "Safe Zone Guide: " + (state.showGuide ? "ON" : "OFF");
-        guideBtn.classList.toggle("active", state.showGuide);
-        renderMug();
-      });
-
       let autoRotate = true;
       const spinToggleBtn = document.getElementById("spinToggleBtn");
 
@@ -1345,7 +1318,7 @@
       });
 
       renderMug();
-      statusBar.textContent = "Ready — 15s export runs one single 360° spin with guide hidden.";
+      statusBar.textContent = "Ready — outer handle/rim area is automatically masked.";
 
       function animate() {
         requestAnimationFrame(animate);
