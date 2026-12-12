@@ -246,7 +246,7 @@
     <div class="card">
       <div class="stage-top">
         <span class="brand-tag">CUSTOM GIFT STUDIO • 3D MUG</span>
-        <span class="pill-badge">HANDLE SAFE-ZONE ENABLED</span>
+        <span class="pill-badge">HANDLE SAFE-ZONE ALIGNED</span>
       </div>
 
       <div id="canvasWrap" title="Drag to rotate 360°, scroll to zoom">
@@ -324,7 +324,7 @@
         </div>
       </div>
 
-      <div class="status" id="statusBar">Blank unprinted zone preserved near the handle.</div>
+      <div class="status" id="statusBar">Blank unprinted zone aligned directly around the handle.</div>
 
       <button class="cta" id="orderBtn">Order Custom Mug on WhatsApp</button>
     </div>
@@ -397,7 +397,8 @@
     };
 
     // Print Canvas (2048 x 860)
-    // Left edge (0..300) and Right edge (1748..2048) sit around the handle -> kept blank!
+    // With rotateY(+Math.PI / 2), X = 0 and X = 2048 meet directly at the handle (+X)!
+    // X = 512 (W * 0.25) faces Back (-Z), X = 1536 (W * 0.75) faces Front (+Z) when handle is on the right.
     const printCanvas = document.createElement("canvas");
     printCanvas.width = 2048;
     printCanvas.height = 860;
@@ -429,7 +430,8 @@
     const wallThickness = 0.036;
 
     const outerWallGeo = new THREE.CylinderGeometry(mugRadius, mugRadius, mugHeight, 72, 1, true);
-    outerWallGeo.rotateY(-Math.PI / 2);
+    // Rotate +90 deg around Y so the UV seam (X=0 & X=2048) sits directly under the handle (+X)
+    outerWallGeo.rotateY(Math.PI / 2);
     const outerWall = new THREE.Mesh(outerWallGeo, outerPrintMat);
     outerWall.position.y = mugHeight / 2;
     outerWall.castShadow = true;
@@ -534,11 +536,10 @@
       const H = printCanvas.height;
 
       // 1. Fill entire mug wrap with solid ceramic base color first
-      // This guarantees an unprinted blank margin near the handle
+      // Left edge (0..310) and Right edge (1738..2048) meet at the handle -> unprinted blank margin!
       pCtx.fillStyle = state.mugColorHex;
       pCtx.fillRect(0, 0, W, H);
 
-      // Safe printable horizontal span: from X = 310 to X = 1738 (leaves ~15% blank zone on both sides of handle)
       const safeLeft = 310;
       const safeRight = W - 310;
       const safeWidth = safeRight - safeLeft;
@@ -556,31 +557,33 @@
       const photoTop = 75;
       const photoHeight = hasCaption ? H - 225 : H - 150;
 
+      // Front center is W * 0.75 (right side of canvas), Back center is W * 0.25 (left side of canvas)
       if (state.layout === "wide") {
-        // Single wide banner inside the safe zone (leaves blank area near handle)
         drawPhotoSlot(pCtx, state.uploadedImg, safeLeft + 24, photoTop, safeWidth - 48, photoHeight, 24);
         if (hasCaption) {
-          drawCaptionBanner(W * 0.5, H - 78);
+          drawCaptionBanner(W * 0.75, H - 78);
+          drawCaptionBanner(W * 0.25, H - 78);
         }
       } else if (state.layout === "dual") {
-        // Two balanced panels inside the safe zone (Front & Back)
         const slotW = 580;
-        drawPhotoSlot(pCtx, state.uploadedImg, safeLeft + 55, photoTop, slotW, photoHeight);
-        drawPhotoSlot(pCtx, state.uploadedImg, safeRight - 55 - slotW, photoTop, slotW, photoHeight);
+        const backX = safeLeft + 55;
+        const frontX = safeRight - 55 - slotW;
+        drawPhotoSlot(pCtx, state.uploadedImg, frontX, photoTop, slotW, photoHeight);
+        drawPhotoSlot(pCtx, state.uploadedImg, backX, photoTop, slotW, photoHeight);
         if (hasCaption) {
-          drawCaptionBanner(safeLeft + 55 + slotW / 2, H - 78);
-          drawCaptionBanner(safeRight - 55 - slotW / 2, H - 78);
+          drawCaptionBanner(frontX + slotW / 2, H - 78);
+          drawCaptionBanner(backX + slotW / 2, H - 78);
         }
       } else {
-        // Front photo + Back dedication message inside safe zone
+        // Front photo (W * 0.75 side) + Back dedication message (W * 0.25 side)
         const slotW = 600;
-        const frontX = safeLeft + 50;
+        const frontX = safeRight - 50 - slotW;
         drawPhotoSlot(pCtx, state.uploadedImg, frontX, photoTop, slotW, photoHeight);
         if (hasCaption) {
           drawCaptionBanner(frontX + slotW / 2, H - 78);
         }
 
-        const backCenterX = safeRight - 340;
+        const backCenterX = safeLeft + 340;
         pCtx.fillStyle = state.textColorHex;
         pCtx.font = "bold 48px Georgia, serif";
         pCtx.textAlign = "center";
