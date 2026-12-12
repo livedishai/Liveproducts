@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Custom Photo Mug Studio — 250% Scale &amp; Delete Fix</title>
+  <title>3D Custom Photo Mug Studio — White &amp; Black Ceramic</title>
   <style>
     :root {
       --bg: #0b0b0e;
@@ -403,16 +403,10 @@
           <button class="pill" data-bg="#18181b" data-text="#f4d06f" data-name="Midnight Black">
             <span class="color-dot" style="background:#18181b;"></span>Midnight Black
           </button>
-          <button class="pill" data-bg="#f3d5d8" data-text="#4a1d24" data-name="Blush Rose">
-            <span class="color-dot" style="background:#f3d5d8;"></span>Blush Rose
-          </button>
-          <button class="pill" data-bg="#d4af37" data-text="#111111" data-name="Royal Gold">
-            <span class="color-dot" style="background:#d4af37;"></span>Royal Gold
-          </button>
         </div>
       </div>
 
-      <div class="status" id="statusBar">Scale supports up to 250% and Delete removes any selected layer.</div>
+      <div class="status" id="statusBar">Ceramic base options set to Classic White and Midnight Black.</div>
 
       <button class="cta" id="orderBtn">Order Custom Mug on WhatsApp</button>
     </div>
@@ -432,7 +426,6 @@
     const container = document.getElementById("canvasWrap");
     const statusBar = document.getElementById("statusBar");
 
-    // Scene, Camera & Renderer
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
       36,
@@ -451,7 +444,6 @@
     renderer.toneMappingExposure = 1.1;
     container.appendChild(renderer.domElement);
 
-    // Studio Lighting
     scene.add(new THREE.AmbientLight(0xffffff, 0.85));
     const keyLight = new THREE.DirectionalLight(0xfff8eb, 1.85);
     keyLight.position.set(2.8, 4.2, 3.2);
@@ -462,7 +454,6 @@
     fillLight.position.set(-3, 2, -2.5);
     scene.add(fillLight);
 
-    // Coaster Base
     const coaster = new THREE.Mesh(
       new THREE.CylinderGeometry(0.75, 0.82, 0.05, 64),
       new THREE.MeshStandardMaterial({ color: 0x1a1724, roughness: 0.45, metalness: 0.5 })
@@ -471,7 +462,6 @@
     coaster.receiveShadow = true;
     scene.add(coaster);
 
-    // Print Canvas (2048 x 860) — seam aligned at handle (+X) via rotateY(+Math.PI / 2)
     const printCanvas = document.createElement("canvas");
     printCanvas.width = 2048;
     printCanvas.height = 860;
@@ -493,7 +483,6 @@
       metalness: 0.04
     });
 
-    // Build 3D Mug Group
     const mugGroup = new THREE.Group();
     mugGroup.position.y = 0.05;
     scene.add(mugGroup);
@@ -549,7 +538,6 @@
     outerBottom.position.y = 0.03;
     mugGroup.add(outerBottom);
 
-    // Handle on Right Side (+X)
     const handleCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(mugRadius - 0.02, 0.84, 0),
       new THREE.Vector3(mugRadius + 0.24, 0.86, 0),
@@ -684,7 +672,6 @@
       syncUI();
     }
 
-    // UI Elements
     const layerListEl = document.getElementById("layerList");
     const layerCountLabel = document.getElementById("layerCountLabel");
     const activeLayerTitle = document.getElementById("activeLayerTitle");
@@ -735,7 +722,6 @@
       rotVal.textContent = `${deg}°`;
     }
 
-    // Transform Sliders
     scaleSlider.addEventListener("input", () => {
       const active = getSelectedLayer();
       if (!active) return;
@@ -794,7 +780,6 @@
       renderMug();
     });
 
-    // Upload Single or Multiple Photos
     document.getElementById("photoInput").addEventListener("change", (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
@@ -835,7 +820,6 @@
       e.target.value = "";
     });
 
-    // Add Text Layer
     document.getElementById("addTextBtn").addEventListener("click", () => {
       const input = document.getElementById("textLayerInput");
       const val = input.value.trim();
@@ -861,7 +845,6 @@
       statusBar.textContent = `Added text layer "${val}".`;
     });
 
-    // Mug Color Switcher
     document.querySelectorAll("#mugColorPills .pill").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#mugColorPills .pill").forEach((b) => b.classList.remove("active"));
@@ -874,7 +857,6 @@
       });
     });
 
-    // Safe Zone Guide Toggle
     const guideBtn = document.getElementById("guideBtn");
     guideBtn.addEventListener("click", () => {
       state.showGuide = !state.showGuide;
@@ -883,7 +865,6 @@
       renderMug();
     });
 
-    // Stage Controls
     let autoRotate = true;
     const spinToggleBtn = document.getElementById("spinToggleBtn");
 
@@ -898,7 +879,6 @@
       mugGroup.rotation.y = 0;
     });
 
-    // WhatsApp Order
     document.getElementById("orderBtn").addEventListener("click", () => {
       const phone = "919999999999";
       const summary = state.layers
@@ -910,7 +890,6 @@
       window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
     });
 
-    // Drag to Rotate & Scroll to Zoom
     let isDragging = false;
     let prevX = 0;
     let prevY = 0;
